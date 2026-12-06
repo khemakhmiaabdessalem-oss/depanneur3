@@ -3,7 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>ديبانور DZ | DépannageDZ.dz — منصة المساعدة على الطرق في 58 ولاية</title>
+  <title>ديبانور DZ | DépannageDZ.dz — خريطة حية، وجهات، ومعلومات المهنيين</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
   <style>
     :root {
       --bg: #eef2f6;
@@ -26,32 +27,27 @@
       --radius: 16px;
     }
 
-    * {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
-    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
 
     body {
       font-family: system-ui, -apple-system, "Segoe UI", Tahoma, Arial, sans-serif;
       background: var(--bg);
       color: var(--ink);
-      line-height: 1.65;
+      line-height: 1.6;
     }
 
-    /* شريط الطوارئ العلوي */
     .topbar {
       background: linear-gradient(135deg, #0b1324, #134e4a);
       color: #fff;
-      padding: 14px 20px;
+      padding: 13px 20px;
       position: sticky;
       top: 0;
-      z-index: 40;
+      z-index: 50;
       box-shadow: 0 6px 20px rgba(11, 19, 36, 0.18);
     }
 
     .topbar-inner {
-      max-width: 1280px;
+      max-width: 1320px;
       margin: 0 auto;
       display: flex;
       flex-wrap: wrap;
@@ -60,484 +56,129 @@
       gap: 12px;
     }
 
-    .brand {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      font-size: 1.35rem;
-      font-weight: 800;
-    }
+    .brand { display: flex; align-items: center; gap: 10px; font-size: 1.3rem; font-weight: 800; }
+    .brand-badge { background: rgba(255,255,255,0.15); padding: 3px 10px; border-radius: 999px; font-size: 0.78rem; }
 
-    .brand-tag {
-      background: rgba(255, 255, 255, 0.15);
-      padding: 3px 10px;
-      border-radius: 999px;
-      font-size: 0.78rem;
-      font-weight: 600;
-    }
-
-    .sos-group {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-    }
-
+    .sos-group { display: flex; flex-wrap: wrap; gap: 8px; }
     .sos-link {
-      color: #fff;
-      text-decoration: none;
-      font-weight: 700;
-      font-size: 0.86rem;
-      padding: 7px 13px;
-      border-radius: 10px;
-      background: var(--red);
-      transition: transform 0.15s ease, background 0.2s ease;
+      color: #fff; text-decoration: none; font-weight: 700; font-size: 0.85rem;
+      padding: 7px 12px; border-radius: 10px; background: var(--red);
     }
+    .sos-link.police { background: var(--blue); }
 
-    .sos-link:hover {
-      background: var(--red-dark);
-      transform: translateY(-1px);
-    }
+    .wrap { max-width: 1320px; margin: 20px auto; padding: 0 16px 56px; }
 
-    .sos-link.police {
-      background: var(--blue);
-    }
-
-    .sos-link.police:hover {
-      background: #1e40af;
-    }
-
-    .wrap {
-      max-width: 1280px;
-      margin: 22px auto;
-      padding: 0 18px 56px;
-    }
-
-    /* بطاقة الطوارئ الرئيسية ومبدّل الأدوار */
     .hero {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 22px;
-      box-shadow: var(--shadow);
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 18px;
-      margin-bottom: 18px;
+      background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+      padding: 20px; box-shadow: var(--shadow); display: flex; flex-wrap: wrap;
+      align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 16px;
     }
-
-    .hero h1 {
-      font-size: 1.48rem;
-      margin-bottom: 4px;
-    }
-
-    .hero p {
-      color: var(--muted);
-      font-size: 0.94rem;
-    }
+    .hero h1 { font-size: 1.42rem; margin-bottom: 4px; }
+    .hero p { color: var(--muted); font-size: 0.92rem; }
 
     .btn-emergency {
-      background: var(--red);
-      color: #fff;
-      border: none;
-      padding: 15px 26px;
-      border-radius: 14px;
-      font-size: 1.05rem;
-      font-weight: 800;
-      cursor: pointer;
-      box-shadow: 0 10px 22px rgba(220, 38, 38, 0.28);
-      transition: transform 0.15s ease, background 0.2s ease;
+      background: var(--red); color: #fff; border: none; padding: 14px 24px;
+      border-radius: 12px; font-size: 1.02rem; font-weight: 800; cursor: pointer;
+      box-shadow: 0 8px 20px rgba(220, 38, 38, 0.25);
     }
-
-    .btn-emergency:hover {
-      background: var(--red-dark);
-      transform: translateY(-1px);
-    }
+    .btn-emergency:hover { background: var(--red-dark); }
 
     .role-tabs {
-      display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      gap: 10px;
-      margin-bottom: 20px;
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 18px;
     }
-
-    @media (max-width: 820px) {
-      .role-tabs {
-        grid-template-columns: repeat(2, 1fr);
-      }
-    }
+    @media (max-width: 780px) { .role-tabs { grid-template-columns: 1fr; } }
 
     .role-tab {
-      background: var(--surface);
-      border: 1.5px solid var(--border);
-      border-radius: 14px;
-      padding: 13px 14px;
-      text-align: right;
-      cursor: pointer;
-      transition: all 0.2s ease;
-      display: flex;
-      flex-direction: column;
-      gap: 3px;
+      background: var(--surface); border: 1.5px solid var(--border); border-radius: 14px;
+      padding: 12px 14px; text-align: right; cursor: pointer; display: flex; flex-direction: column; gap: 2px;
     }
+    .role-tab strong { font-size: 0.98rem; }
+    .role-tab span { font-size: 0.8rem; color: var(--muted); }
+    .role-tab.active { border-color: var(--teal); background: var(--teal-soft); }
 
-    .role-tab strong {
-      font-size: 0.98rem;
-      color: var(--ink);
-    }
+    .role-panel { display: none; }
+    .role-panel.active { display: block; }
 
-    .role-tab span {
-      font-size: 0.8rem;
-      color: var(--muted);
-    }
-
-    .role-tab.active {
-      border-color: var(--teal);
-      background: var(--teal-soft);
-      box-shadow: 0 4px 14px rgba(15, 118, 110, 0.12);
-    }
-
-    .role-panel {
-      display: none;
-    }
-
-    .role-panel.active {
-      display: block;
-    }
-
-    .grid-2 {
-      display: grid;
-      grid-template-columns: 1.15fr 0.85fr;
-      gap: 20px;
-      align-items: start;
-    }
-
-    @media (max-width: 960px) {
-      .grid-2 {
-        grid-template-columns: 1fr;
-      }
-    }
+    .grid-2 { display: grid; grid-template-columns: 1.15fr 0.85fr; gap: 18px; align-items: start; }
+    @media (max-width: 980px) { .grid-2 { grid-template-columns: 1fr; } }
 
     .card {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 20px;
-      box-shadow: var(--shadow);
-      margin-bottom: 18px;
+      background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+      padding: 18px; box-shadow: var(--shadow); margin-bottom: 16px;
     }
 
     .card-title {
-      font-size: 1.1rem;
-      font-weight: 800;
-      margin-bottom: 14px;
-      padding-bottom: 10px;
-      border-bottom: 1px solid var(--border);
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
+      font-size: 1.06rem; font-weight: 800; margin-bottom: 12px; padding-bottom: 10px;
+      border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; gap: 8px;
     }
 
-    .form-grid {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 14px;
+    #map {
+      width: 100%; height: 360px; border-radius: 14px; border: 1px solid var(--border); z-index: 1;
     }
 
-    @media (max-width: 600px) {
-      .form-grid {
-        grid-template-columns: 1fr;
-      }
+    .map-legend {
+      display: flex; flex-wrap: wrap; gap: 12px; margin-top: 10px; font-size: 0.82rem; color: var(--muted);
     }
 
-    .field {
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    @media (max-width: 600px) { .form-grid { grid-template-columns: 1fr; } }
+
+    .field { display: flex; flex-direction: column; gap: 5px; }
+    .field.full { grid-column: 1 / -1; }
+
+    label { font-size: 0.86rem; font-weight: 700; }
+    input, select, textarea {
+      width: 100%; padding: 9px 11px; border: 1px solid #cbd5e1; border-radius: 10px;
+      font-family: inherit; font-size: 0.92rem; background: #fff;
     }
 
-    .field.full {
-      grid-column: 1 / -1;
-    }
-
-    label {
-      font-size: 0.88rem;
-      font-weight: 700;
-    }
-
-    input,
-    select,
-    textarea {
-      width: 100%;
-      padding: 10px 12px;
-      border: 1px solid #cbd5e1;
-      border-radius: 10px;
-      font-family: inherit;
-      font-size: 0.94rem;
-      background: #fff;
-    }
-
-    input:focus,
-    select:focus,
-    textarea:focus {
-      outline: 2px solid var(--teal);
-      border-color: var(--teal);
-    }
-
-    .inline-row {
-      display: flex;
-      gap: 8px;
-      align-items: center;
-    }
+    .inline-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
 
     .btn {
-      border: none;
-      border-radius: 10px;
-      padding: 10px 15px;
-      font-family: inherit;
-      font-weight: 700;
-      font-size: 0.9rem;
-      cursor: pointer;
-      transition: background 0.2s ease, transform 0.1s ease;
+      border: none; border-radius: 10px; padding: 9px 14px; font-family: inherit;
+      font-weight: 700; font-size: 0.88rem; cursor: pointer;
     }
+    .btn-primary { background: var(--teal); color: #fff; }
+    .btn-primary:hover { background: var(--teal-dark); }
+    .btn-soft { background: var(--surface-soft); color: var(--ink); border: 1px solid #cbd5e1; }
+    .btn-success { background: var(--green); color: #fff; }
+    .btn-warn { background: var(--amber); color: #fff; }
 
-    .btn-primary {
-      background: var(--teal);
-      color: #fff;
+    .dest-mode-switch {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px;
     }
+    .mode-btn {
+      padding: 9px 12px; border-radius: 10px; border: 1.5px solid #cbd5e1;
+      background: var(--surface-soft); font-family: inherit; font-weight: 700; font-size: 0.86rem; cursor: pointer;
+    }
+    .mode-btn.active { border-color: var(--teal); background: var(--teal-soft); color: var(--teal-dark); }
 
-    .btn-primary:hover {
-      background: var(--teal-dark);
+    .workshop-item {
+      border: 1px solid var(--border); border-radius: 12px; padding: 12px;
+      background: var(--surface-soft); margin-bottom: 10px;
     }
+    .workshop-item.chosen { border-color: var(--teal); background: var(--teal-soft); }
 
-    .btn-soft {
-      background: var(--surface-soft);
-      color: var(--ink);
-      border: 1px solid #cbd5e1;
-    }
+    .badge-ok { background: var(--green-soft); color: var(--green); font-size: 0.76rem; font-weight: 800; padding: 3px 9px; border-radius: 999px; }
+    .badge-off { background: #fee2e2; color: var(--red-dark); font-size: 0.76rem; font-weight: 800; padding: 3px 9px; border-radius: 999px; }
+    .badge-warn { background: var(--amber-soft); color: var(--amber); font-size: 0.76rem; font-weight: 800; padding: 3px 9px; border-radius: 999px; }
 
-    .btn-soft:hover {
-      background: #e2e8f0;
+    .price-box {
+      background: var(--teal-soft); border: 1px solid #99f6e4; border-radius: 14px; padding: 15px; margin-top: 14px;
     }
+    .price-val { font-size: 1.75rem; font-weight: 800; color: var(--teal-dark); margin: 2px 0 6px; }
 
-    .btn-success {
-      background: var(--green);
-      color: #fff;
-    }
+    .chat-box { border: 1px solid var(--border); border-radius: 12px; padding: 12px; background: var(--surface-soft); margin-top: 12px; }
+    .chat-log { max-height: 150px; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; margin-bottom: 8px; font-size: 0.85rem; }
+    .msg { padding: 7px 11px; border-radius: 10px; max-width: 88%; }
+    .msg.client { background: #e0f2fe; align-self: flex-start; }
+    .msg.pro { background: #dcfce7; align-self: flex-end; }
 
-    .btn-danger {
-      background: var(--red);
-      color: #fff;
+    .gps-banner {
+      padding: 12px 14px; border-radius: 12px; margin-bottom: 14px;
+      border: 1px solid #cbd5e1; background: var(--surface-soft); font-size: 0.88rem;
     }
-
-    .checks {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 14px;
-      margin-top: 4px;
-    }
-
-    .check-label {
-      display: inline-flex;
-      align-items: center;
-      gap: 7px;
-      font-size: 0.88rem;
-      font-weight: 600;
-      cursor: pointer;
-    }
-
-    .check-label input {
-      width: auto;
-    }
-
-    .price-summary {
-      background: var(--teal-soft);
-      border: 1px solid #99f6e4;
-      border-radius: 14px;
-      padding: 16px;
-      margin-top: 16px;
-    }
-
-    .price-big {
-      font-size: 1.8rem;
-      font-weight: 800;
-      color: var(--teal-dark);
-      margin: 4px 0 8px;
-    }
-
-    .breakdown {
-      list-style: none;
-      font-size: 0.86rem;
-      color: #334155;
-      display: grid;
-      gap: 4px;
-    }
-
-    .pay-methods {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      margin-top: 12px;
-    }
-
-    .pay-chip {
-      background: #fff;
-      border: 1px solid #cbd5e1;
-      border-radius: 999px;
-      padding: 5px 12px;
-      font-size: 0.8rem;
-      font-weight: 700;
-      cursor: pointer;
-    }
-
-    .pay-chip.selected {
-      background: var(--teal);
-      color: #fff;
-      border-color: var(--teal);
-    }
-
-    .provider-card {
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 14px;
-      margin-bottom: 12px;
-      background: var(--surface-soft);
-    }
-
-    .provider-head {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 8px;
-      margin-bottom: 6px;
-    }
-
-    .badge-ok {
-      background: var(--green-soft);
-      color: var(--green);
-      font-size: 0.76rem;
-      font-weight: 800;
-      padding: 3px 9px;
-      border-radius: 999px;
-    }
-
-    .badge-warn {
-      background: var(--amber-soft);
-      color: var(--amber);
-      font-size: 0.76rem;
-      font-weight: 800;
-      padding: 3px 9px;
-      border-radius: 999px;
-    }
-
-    .provider-meta {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 10px;
-      font-size: 0.84rem;
-      color: var(--muted);
-      margin-bottom: 10px;
-    }
-
-    .live-box {
-      border: 1px solid #fde68a;
-      background: var(--amber-soft);
-      border-radius: 12px;
-      padding: 14px;
-      margin-top: 12px;
-    }
-
-    .chat-box {
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 12px;
-      background: var(--surface-soft);
-      margin-top: 12px;
-    }
-
-    .chat-log {
-      max-height: 140px;
-      overflow-y: auto;
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-      margin-bottom: 10px;
-      font-size: 0.85rem;
-    }
-
-    .msg {
-      padding: 7px 11px;
-      border-radius: 10px;
-      max-width: 88%;
-    }
-
-    .msg.client {
-      background: #e0f2fe;
-      align-self: flex-start;
-    }
-
-    .msg.pro {
-      background: #dcfce7;
-      align-self: flex-end;
-    }
-
-    .stats-row {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 10px;
-      margin-bottom: 14px;
-    }
-
-    @media (max-width: 600px) {
-      .stats-row {
-        grid-template-columns: 1fr;
-      }
-    }
-
-    .stat-box {
-      background: var(--surface-soft);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 12px;
-    }
-
-    .stat-box span {
-      font-size: 0.78rem;
-      color: var(--muted);
-      display: block;
-    }
-
-    .stat-box strong {
-      font-size: 1.2rem;
-      color: var(--ink);
-    }
-
-    .status-pill-group {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      margin-bottom: 14px;
-    }
-
-    .table-lite {
-      width: 100%;
-      border-collapse: collapse;
-      font-size: 0.86rem;
-    }
-
-    .table-lite th,
-    .table-lite td {
-      border-bottom: 1px solid var(--border);
-      padding: 9px 8px;
-      text-align: right;
-    }
-
-    .table-lite th {
-      color: var(--muted);
-      font-weight: 700;
-      background: var(--surface-soft);
-    }
+    .gps-banner.live { border-color: #86efac; background: var(--green-soft); color: #14532d; }
   </style>
 </head>
 <body>
@@ -545,7 +186,7 @@
     <div class="topbar-inner">
       <div class="brand">
         <span>🚛 ديبانور DZ</span>
-        <span class="brand-tag">DépannageDZ.dz • 58 ولاية</span>
+        <span class="brand-badge">DépannageDZ.dz • خريطة 58 ولاية</span>
       </div>
       <div class="sos-group">
         <a class="sos-link" href="tel:1548">🚒 الحماية المدنية: 1548</a>
@@ -557,159 +198,133 @@
   <main class="wrap">
     <section class="hero">
       <div>
-        <h1>مساعدة فورية على الطرقات الجزائرية — لكل السائقين والمهنيين</h1>
-        <p>شاحنات جر، ميكانيك متنقل، كهربائي سيارات، وتدخلات طارئة في جميع الولايات الـ 58 مع تسعير شفاف ودفع مرن.</p>
+        <h1>منصة المساعدة على الطرقات الجزائرية — موقع مباشر وتحديد ذكي للوجهة</h1>
+        <p>شاهد موقعك على الخريطة، اختر وجهتك (مدينة مثل اليسير أو أقرب ورشة مفعّلة بعد الدردشة)، وتابع المهنيين المتاحين.</p>
       </div>
-      <button type="button" class="btn-emergency" id="heroEmergencyBtn">🆘 أحتاج مساعدة الآن</button>
+      <button type="button" class="btn-emergency" id="quickHelpBtn">🆘 أحتاج مساعدة الآن</button>
     </section>
 
-    <!-- تبويبات الأدوار الأربعة -->
-    <nav class="role-tabs" aria-label="اختيار الدور">
+    <nav class="role-tabs">
       <button type="button" class="role-tab active" data-role="client">
         <strong>🚗 الزبون / السائق</strong>
-        <span>طلب مساعدة، سعر تقديري، وتتبع مباشر</span>
+        <span>موقعي على الخريطة، اختيار الوجهة، والدردشة</span>
       </button>
       <button type="button" class="role-tab" data-role="depanneur">
-        <strong>🚛 صاحب شاحنة ديبانور</strong>
-        <span>توفر GPS، طلبات 60 ثانية، والمحفظة</span>
+        <strong>🚛 صاحب شاحنة الديبانور</strong>
+        <span>تسجيل المعلومات، حالة التوفر، وتشغيل GPS تلقائياً</span>
       </button>
       <button type="button" class="role-tab" data-role="garage">
-        <strong>🔧 ورشة ميكانيك / كهربائي</strong>
-        <span>إصلاح ميداني، تشخيص، حجوزات، وفواتير</span>
-      </button>
-      <button type="button" class="role-tab" data-role="admin">
-        <strong>🛡️ الأدمن</strong>
-        <span>التحقق KYC، العمولات، والإحصائيات</span>
+        <strong>🔧 الميكانيكي / الكهربائي</strong>
+        <span>معلومات الورشة، التخصص، وتفعيل GPS عند التوفر</span>
       </button>
     </nav>
 
-    <!-- 1️⃣ واجهة الزبون / السائق -->
+    <!-- 1️⃣ واجهة الزبون -->
     <section id="panel-client" class="role-panel active">
       <div class="grid-2">
-        <div class="card">
-          <div class="card-title">
-            <span>طلب تدخل وتسعير تلقائي</span>
-            <span class="badge-ok">GPS + 58 ولاية</span>
+        <div>
+          <div class="card">
+            <div class="card-title">
+              <span>الخريطة التفاعلية (موقع الزبون والوجهة والورش)</span>
+              <button type="button" class="btn btn-soft" id="locateClientBtn">📍 تحديد موقعي GPS</button>
+            </div>
+            <div id="map"></div>
+            <div class="map-legend">
+              <span>🔵 موقعك الحالي (يمكن سحب الدبوس أو النقر على الخريطة)</span>
+              <span>🏁 الوجهة المختارة</span>
+              <span>🟢 ورشة / ديبانور متاح ومفعّل</span>
+            </div>
           </div>
-          <form id="clientForm">
-            <div class="form-grid">
-              <div class="field">
-                <label for="wilayaInput">الولاية (58 ولاية)</label>
-                <select id="wilayaInput"></select>
-              </div>
 
+          <div class="card">
+            <div class="card-title"><span>تحديد الوجهة (مدينة مثل اليسير أو أقرب ورشة مفعّلة)</span></div>
+            <div class="dest-mode-switch">
+              <button type="button" class="mode-btn active" id="modeCityBtn">🏙️ تحديد مدينة / وجهة</button>
+              <button type="button" class="mode-btn" id="modeWorkshopBtn">🛠️ أقرب ورشة مفعّلة (بعد الدردشة)</button>
+            </div>
+
+            <!-- خيار 1: مدينة أو وجهة يدوية -->
+            <div id="cityDestBox" class="form-grid">
               <div class="field">
-                <label for="serviceInput">نوع الخدمة المطلوبة</label>
-                <select id="serviceInput">
-                  <option value="TOWING_LIGHT">🚛 شاحنة جر (سيارة خفيفة)</option>
-                  <option value="TOWING_FLATBED">🛻 نقل سيارة فاخرة (Flatbed)</option>
-                  <option value="TOWING_HEAVY">🚚 جر شاحنات ثقيلة / حافلات</option>
-                  <option value="MOBILE_MECHANIC">🔧 ميكانيك متنقل</option>
-                  <option value="AUTO_ELECTRICIAN">⚡ كهربائي سيارات (Alternateur / Diagnostic)</option>
-                  <option value="LOCKOUT">🔑 فتح السيارة</option>
-                  <option value="FUEL_DELIVERY">⛽ تزويد وقود</option>
-                  <option value="TIRE_CHANGE">🛞 تغيير إطار</option>
-                  <option value="BATTERY_JUMP">🔋 تغيير / تشغيل بطارية</option>
+                <label for="destCitySelect">اختر مدينة / ولاية وجهة</label>
+                <select id="destCitySelect">
+                  <option value="35 - اليسير (بومرداس)" data-lat="36.6806" data-lng="3.6669" selected>35 - اليسير (بومرداس)</option>
+                  <option value="25 - قسنطينة (وسط المدينة)" data-lat="36.3650" data-lng="6.6147">25 - قسنطينة (وسط المدينة)</option>
+                  <option value="25 - الخروب (قسنطينة)" data-lat="36.2636" data-lng="6.6953">25 - الخروب (قسنطينة)</option>
+                  <option value="16 - الجزائر العاصمة" data-lat="36.7538" data-lng="3.0588">16 - الجزائر العاصمة</option>
+                  <option value="19 - سطيف" data-lat="36.1911" data-lng="5.4137">19 - سطيف</option>
+                  <option value="06 - بجاية" data-lat="36.7509" data-lng="5.0567">06 - بجاية</option>
+                  <option value="31 - وهران" data-lat="35.6971" data-lng="-0.6308">31 - وهران</option>
                 </select>
               </div>
-
               <div class="field">
-                <label for="vehicleInput">نوع السيارة</label>
-                <select id="vehicleInput">
-                  <option value="CAR">سيارة سياحية</option>
-                  <option value="LUXURY_CAR">سيارة فاخرة</option>
-                  <option value="LIGHT_TRUCK">شاحنة خفيفة / Fourgon</option>
-                  <option value="HEAVY_TRUCK">شاحنة ثقيلة (Poids lourds)</option>
-                  <option value="BUS">حافلة (Bus)</option>
-                </select>
-              </div>
-
-              <div class="field">
-                <label for="carModelInput">الماركة والموديل / اللوحة (اختياري)</label>
-                <input type="text" id="carModelInput" placeholder="مثال: Renault Clio 4 - 02541 125 25" />
-              </div>
-
-              <div class="field full">
-                <label for="gpsLocationInput">الموقع الدقيق / الطريق</label>
-                <div class="inline-row">
-                  <input type="text" id="gpsLocationInput" value="الطريق الوطني رقم 5 - مدخل قسنطينة" />
-                  <button type="button" class="btn btn-soft" id="detectGpsBtn">📍 تحديد GPS</button>
-                </div>
-              </div>
-
-              <div class="field">
-                <label for="roadKmInput">المسافة الفعلية عبر الطرق (كم)</label>
-                <input type="number" id="roadKmInput" min="1" max="1500" value="15" />
-              </div>
-
-              <div class="field">
-                <label for="etaMinInput">زمن التدخل المقدر (دقيقة)</label>
-                <input type="number" id="etaMinInput" min="5" max="240" value="20" />
-              </div>
-
-              <div class="field full">
-                <label for="issueDescInput">وصف العطل</label>
-                <textarea id="issueDescInput" rows="2" placeholder="مثال: السيارة لا تقلع أو حرارة المحرك مرتفعة..."></textarea>
-              </div>
-
-              <div class="field full">
-                <div class="checks">
-                  <label class="check-label">
-                    <input type="checkbox" id="nightWeekendInput" />
-                    <span>توقيت ليلي (22:00 - 06:00) أو عطلة نهاية الأسبوع</span>
-                  </label>
-                  <label class="check-label">
-                    <input type="checkbox" id="harshRoadInput" />
-                    <span>منطقة جبلية وعرة أو طريق صحراوي</span>
-                  </label>
-                </div>
+                <label for="customDestInput">أو اكتب وجهة / حي / ورشة محددة</label>
+                <input type="text" id="customDestInput" placeholder="مثال: وسط مدينة اليسير أو ورشة طريق سطيف" />
               </div>
             </div>
 
-            <div class="price-summary">
-              <div>السعر المقدر تلقائياً:</div>
-              <div class="price-big" id="clientPriceOut">3,850 دج</div>
-              <ul class="breakdown" id="clientBreakdownOut"></ul>
+            <!-- خيار 2: أقرب ورشة مفعّلة ومتاحة بعد الدردشة -->
+            <div id="workshopDestBox" style="display: none;">
+              <p style="font-size: 0.85rem; color: var(--muted); margin-bottom: 10px;">
+                تواصل مع الورشة أولاً في الدردشة للتأكد من توفر القطع أو الجاهزية، ثم اضغط <strong>"اعتماد كوجهة"</strong> لتعيينها تلقائياً على الخريطة.
+              </p>
+              <div id="activeWorkshopsList"></div>
+            </div>
 
-              <div style="margin-top: 12px; font-size: 0.85rem; font-weight: 700;">وسيلة الدفع المفضلة:</div>
-              <div class="pay-methods" id="paymentMethods">
-                <button type="button" class="pay-chip selected" data-pay="Espèces (نقداً)">💵 Espèces (نقداً)</button>
-                <button type="button" class="pay-chip" data-pay="BaridiMob">📱 BaridiMob</button>
-                <button type="button" class="pay-chip" data-pay="CCP">🏦 CCP</button>
-                <button type="button" class="pay-chip" data-pay="CIB">💳 CIB</button>
+            <div class="price-box">
+              <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap;">
+                <span style="font-size: 0.86rem; font-weight: 700;">الوجهة المعتمدة: <strong id="activeDestLabel">35 - اليسير (بومرداس)</strong></span>
+                <span class="badge-ok" id="roadDistBadge">المسافة: ~12.0 كم</span>
+              </div>
+              <div class="price-val" id="estimatedFareDisplay">3,600 دج</div>
+              <div style="font-size: 0.84rem; color: var(--muted);" id="fareFormulaNote">
+                سعر تقديري محسوب حسب المسافة الفعلية ونوع الخدمة (Espèces / BaridiMob / CCP / CIB)
               </div>
             </div>
-          </form>
+          </div>
         </div>
 
         <div>
           <div class="card">
-            <div class="card-title">
-              <span>أقرب مقدمي الخدمة المتاحين</span>
-              <span class="badge-ok" id="selectedPayLabel">الدفع: Espèces (نقداً)</span>
-            </div>
-            <div id="providersContainer"></div>
-
-            <div class="live-box" id="liveTrackingBox" style="display: none;">
-              <strong id="trackingHeader">📡 التتبع المباشر للطلب</strong>
-              <p id="trackingDetails" style="font-size: 0.88rem; margin: 6px 0;"></p>
-              <div class="inline-row" style="flex-wrap: wrap;">
-                <button type="button" class="btn btn-success" id="completeServiceBtn">✅ تأكيد إتمام الخدمة</button>
-                <button type="button" class="btn btn-soft" id="rateDemoBtn">⭐ تقييم (5/5 نجوم)</button>
+            <div class="card-title"><span>تفاصيل الخدمة والدردشة الفورية</span></div>
+            <div class="form-grid" style="margin-bottom: 12px;">
+              <div class="field">
+                <label for="serviceTypeSelect">نوع الخدمة</label>
+                <select id="serviceTypeSelect">
+                  <option value="TOWING_LIGHT" selected>🚛 شاحنة جر (سيارة خفيفة)</option>
+                  <option value="TOWING_FLATBED">🛻 نقل Flatbed</option>
+                  <option value="TOWING_HEAVY">🚚 جر شاحنات ثقيلة</option>
+                  <option value="MOBILE_MECHANIC">🔧 ميكانيك متنقل</option>
+                  <option value="AUTO_ELECTRICIAN">⚡ كهربائي سيارات</option>
+                  <option value="BATTERY_JUMP">🔋 بطارية / تشغيل</option>
+                  <option value="TIRE_CHANGE">🛞 تغيير إطار</option>
+                </select>
               </div>
-              <p id="ratingFeedback" style="font-size: 0.84rem; color: var(--green); font-weight: 700; margin-top: 6px;"></p>
+              <div class="field">
+                <label for="carInfoInput">نوع السيارة / اللوحة</label>
+                <input type="text" id="carInfoInput" placeholder="مثال: Hyundai i10 - 01420 118 25" />
+              </div>
+              <div class="field full">
+                <label for="problemInput">وصف العطل</label>
+                <input type="text" id="problemInput" placeholder="مثال: توقف المحرك أو عطل Alternateur..." />
+              </div>
             </div>
 
             <div class="chat-box">
-              <strong style="font-size: 0.9rem;">💬 دردشة فورية مع مقدم الخدمة</strong>
-              <div class="chat-log" id="chatLog">
-                <div class="msg pro">مرحباً بك على ديبانور DZ، حدد موقعك بدقة وسنتحرك فوراً.</div>
+              <strong style="font-size: 0.9rem;">💬 دردشة مباشرة مع الورشة / الديبانور</strong>
+              <div class="chat-log" id="clientChatLog">
+                <div class="msg pro">أهلاً بك، يمكنك مراسلتنا لتأكيد العطل أو القطع قبل اعتماد الورشة كوجهة.</div>
               </div>
               <div class="inline-row">
-                <input type="text" id="chatInput" placeholder="اكتب رسالتك هنا..." />
-                <button type="button" class="btn btn-primary" id="sendChatBtn">إرسال</button>
+                <input type="text" id="clientChatInput" placeholder="اسأل الورشة عن التوفر أو الاستقبال..." />
+                <button type="button" class="btn btn-primary" id="clientChatSend">إرسال</button>
               </div>
             </div>
+          </div>
+
+          <div class="card">
+            <div class="card-title"><span>الديبانور القريب المتاح (GPS مفعّل)</span></div>
+            <div id="depanneursLiveList"></div>
           </div>
         </div>
       </div>
@@ -717,405 +332,460 @@
 
     <!-- 2️⃣ واجهة صاحب شاحنة الديبانور -->
     <section id="panel-depanneur" class="role-panel">
-      <div class="grid-2">
-        <div class="card">
-          <div class="card-title">
-            <span>لوحة تحكم شاحنة الجر (Dépanneur)</span>
-            <span class="badge-ok" id="depStatusBadge">متاح (Disponible)</span>
-          </div>
-
-          <div class="status-pill-group">
-            <button type="button" class="btn btn-success" data-dep-status="متاح (Disponible)">🟢 متاح (GPS مفعل)</button>
-            <button type="button" class="btn btn-soft" data-dep-status="مشغول (Occupé)">🟡 مشغول</button>
-            <button type="button" class="btn btn-soft" data-dep-status="خارج الخدمة">⚪ خارج الخدمة</button>
-          </div>
-
-          <div class="stats-row">
-            <div class="stat-box">
-              <span>أرباح اليوم</span>
-              <strong>14,500 دج</strong>
-            </div>
-            <div class="stat-box">
-              <span>أرباح الشهر</span>
-              <strong>268,000 دج</strong>
-            </div>
-            <div class="stat-box">
-              <span>التقييم العام</span>
-              <strong>4.9 ⭐ (184)</strong>
-            </div>
-          </div>
-
-          <div class="live-box">
-            <strong>🔔 طلب قريب وارد — مهلة القبول: <span id="depTimerCount">60</span> ثانية</strong>
-            <p style="font-size: 0.88rem; margin: 6px 0;">
-              الزبون: سفيان ب. • موقع: الطريق السيار شرق-غرب (مخرج الخروب) • السيارة: Peugeot 308 • العطل: جر إلى ورشة • المسافة: 7.5 كم • السعر المقترح: <strong>3,850 دج</strong>
-            </p>
-            <div class="inline-row">
-              <button type="button" class="btn btn-success" id="acceptJobBtn">قبول الطلب والتنقل GPS</button>
-              <button type="button" class="btn btn-danger" id="rejectJobBtn">رفض</button>
-            </div>
-            <p id="depActionResult" style="font-size: 0.86rem; font-weight: 700; margin-top: 8px;"></p>
-          </div>
-        </div>
-
-        <div class="card">
-          <div class="card-title"><span>ملف الشاحنة والوثائق (KYC)</span></div>
-          <ul class="breakdown" style="font-size: 0.92rem; gap: 8px;">
-            <li>• الهاتف: <strong>+213 550 12 34 56</strong> (تم التحقق عبر OTP)</li>
-            <li>• نوع الشاحنة: <strong>Flatbed + جر خفيف/متوسط</strong></li>
-            <li>• التغطية: <strong>قسنطينة والولايات المجاورة (24/7)</strong></li>
-            <li>• الوثائق: <strong>بطاقة التعريف، رخصة السياقة، البطاقة الرمادية، وصور الشاحنة معتمدة</strong></li>
-          </ul>
-        </div>
-      </div>
-    </section>
-
-    <!-- 3️⃣ واجهة ورشة الميكانيك والكهربائي -->
-    <section id="panel-garage" class="role-panel">
-      <div class="grid-2">
-        <div class="card">
-          <div class="card-title">
-            <span>إدارة الورشة والميكانيك / الكهرباء</span>
-            <span class="badge-ok">تشخيص + تدخل ميداني</span>
-          </div>
-          <div class="stats-row">
-            <div class="stat-box">
-              <span>طلبات الإصلاح اليوم</span>
-              <strong>9 طلبات</strong>
-            </div>
-            <div class="stat-box">
-              <span>حجوزات مؤكدة</span>
-              <strong>5 مواعيد</strong>
-            </div>
-            <div class="stat-box">
-              <span>فواتير الشهر</span>
-              <strong>192,400 دج</strong>
-            </div>
-          </div>
-
-          <table class="table-lite">
-            <thead>
-              <tr>
-                <th>الخدمة / التخصص</th>
-                <th>نوع التدخل</th>
-                <th>التسعيرة التقريبية</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr>
-                <td>فحص الكمبيوتر (Valise de diagnostic)</td>
-                <td>ورشة / متنقل</td>
-                <td>2,500 – 4,000 دج</td>
-              </tr>
-              <tr>
-                <td>إصلاح نظام الشحن (Alternateur / Démarreur)</td>
-                <td>كهربائي سيارات</td>
-                <td>3,500 – 8,500 دج</td>
-              </tr>
-              <tr>
-                <td>ميكانيك عام، فرامل، زيت، وبطارية</td>
-                <td>ميكانيك متنقل</td>
-                <td>2,500 – 9,000 دج</td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-
-        <div class="card">
-          <div class="card-title"><span>إضافة خدمة أو فاتورة سريعة</span></div>
-          <div class="form-grid">
-            <div class="field full">
-              <label for="garageServiceName">اسم الخدمة أو العطل</label>
-              <input type="text" id="garageServiceName" placeholder="مثال: تغيير بطارية 12V + فحص شحن" />
-            </div>
-            <div class="field">
-              <label for="garageServicePrice">السعر (دج)</label>
-              <input type="number" id="garageServicePrice" value="4500" />
-            </div>
-            <div class="field">
-              <label for="garageClientName">اسم الزبون / السيارة</label>
-              <input type="text" id="garageClientName" placeholder="مثال: Hyundai Tucson" />
-            </div>
-            <div class="field full">
-              <button type="button" class="btn btn-primary" id="addInvoiceBtn">إصدار فاتورة / بند خدمة</button>
-            </div>
-          </div>
-          <div id="garageInvoiceLog" style="margin-top: 12px; font-size: 0.88rem; color: var(--teal-dark); font-weight: 700;"></div>
-        </div>
-      </div>
-    </section>
-
-    <!-- 4️⃣ واجهة الأدمن -->
-    <section id="panel-admin" class="role-panel">
       <div class="card">
         <div class="card-title">
-          <span>لوحة إدارة المنصة (Administrateur)</span>
-          <span class="badge-warn">عمولة 10% – 20%</span>
-        </div>
-        <div class="stats-row">
-          <div class="stat-box">
-            <span>إجمالي الطلبات اليوم</span>
-            <strong>1,240 طلب</strong>
-          </div>
-          <div class="stat-box">
-            <span>العمولات المحصلة</span>
-            <strong>418,500 دج</strong>
-          </div>
-          <div class="stat-box">
-            <span>طلبات KYC قيد المراجعة</span>
-            <strong>14 ملفاً</strong>
-          </div>
+          <span>ملف صاحب شاحنة الديبانور وتشغيل GPS عند التوفر</span>
+          <span class="badge-ok" id="depLiveBadge">متاح — GPS يعمل</span>
         </div>
 
-        <div class="form-grid" style="margin-bottom: 14px;">
-          <div class="field">
-            <label for="commissionRateInput">نسبة العمولة الحالية (%)</label>
-            <input type="number" id="commissionRateInput" min="10" max="20" value="15" />
-          </div>
-          <div class="field">
-            <label for="promoCodeInput">كود خصم ترويجي نشط</label>
-            <input type="text" id="promoCodeInput" value="DZ-ROAD10 (خصم 500 دج)" />
-          </div>
+        <div id="depGpsBanner" class="gps-banner live">
+          🟢 الحالة الحالية: <strong>متاح (Disponible)</strong> — موقعك الجغرافي (GPS) نشط ومحدّث على الخريطة لاستقبال الطلبات القريبة.
         </div>
-        <button type="button" class="btn btn-primary" id="saveAdminConfigBtn">حفظ إعدادات العمولة والعروض</button>
-        <p id="adminSaveMsg" style="margin-top: 8px; font-size: 0.88rem; font-weight: 700; color: var(--green);"></p>
+
+        <div class="inline-row" style="margin-bottom: 14px;">
+          <button type="button" class="btn btn-success" id="depSetAvailableBtn">🟢 متاح (تشغيل GPS تلقائي)</button>
+          <button type="button" class="btn btn-soft" id="depSetBusyBtn">🟡 مشغول (إيقاف استقبال الطلبات الجديدة)</button>
+          <button type="button" class="btn btn-soft" id="depSetOfflineBtn">⚪ خارج الخدمة</button>
+        </div>
+
+        <form id="depanneurForm" class="form-grid">
+          <div class="field">
+            <label for="depName">الاسم الكامل / اسم النشاط</label>
+            <input type="text" id="depName" value="ديبانور الشرق - حكيم ب." required />
+          </div>
+          <div class="field">
+            <label for="depPhone">رقم الهاتف (+213) ورمز OTP</label>
+            <div class="inline-row">
+              <input type="text" id="depPhone" value="+213 552 84 91 10" style="flex: 2;" />
+              <input type="text" id="depOtp" value="OTP: 4829" style="flex: 1;" />
+            </div>
+          </div>
+          <div class="field">
+            <label for="depWilaya">الولاية والمنطقة المغطاة</label>
+            <input type="text" id="depWilaya" value="25 - قسنطينة / الطريق السيار / الخروب" />
+          </div>
+          <div class="field">
+            <label for="depTruckType">نوع شاحنة الجر</label>
+            <select id="depTruckType">
+              <option value="Flatbed" selected>Flatbed (نقل سيارات فاخرة وسياحية)</option>
+              <option value="Light">شاحنة جر خفيفة</option>
+              <option value="Medium">شاحنة جر متوسطة</option>
+              <option value="Heavy">شاحنة جر ثقيلة (Poids lourds)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="depDocs">الوثائق والصور المرفقة</label>
+            <input type="text" id="depDocs" value="بطاقة التعريف + رخصة السياقة + بطاقة رمادية + 3 صور للشاحنة" />
+          </div>
+          <div class="field">
+            <label for="depHours">ساعات العمل</label>
+            <input type="text" id="depHours" value="24/7 (طيلة أيام الأسبوع)" />
+          </div>
+          <div class="field full">
+            <button type="submit" class="btn btn-primary">حفظ بيانات الديبانور وتحديث الخريطة</button>
+            <span id="depSaveStatus" style="margin-right: 10px; font-size: 0.86rem; font-weight: 700; color: var(--green);"></span>
+          </div>
+        </form>
+      </div>
+    </section>
+
+    <!-- 3️⃣ واجهة الميكانيكي / الكهربائي -->
+    <section id="panel-garage" class="role-panel">
+      <div class="card">
+        <div class="card-title">
+          <span>معلومات الميكانيكي / الكهربائي وتفعيل GPS عند التوفر</span>
+          <span class="badge-ok" id="mechLiveBadge">متاح — GPS يعمل</span>
+        </div>
+
+        <div id="mechGpsBanner" class="gps-banner live">
+          🟢 الحالة الحالية: <strong>متاح (Disponible)</strong> — موقع الورشة / التدخل المتنقل ظاهر للزبائن على الخريطة.
+        </div>
+
+        <div class="inline-row" style="margin-bottom: 14px;">
+          <button type="button" class="btn btn-success" id="mechSetAvailableBtn">🟢 متاح (تشغيل GPS)</button>
+          <button type="button" class="btn btn-soft" id="mechSetBusyBtn">🟡 مشغول بورشة حالية</button>
+          <button type="button" class="btn btn-soft" id="mechSetOfflineBtn">⚪ مغلق / خارج الخدمة</button>
+        </div>
+
+        <form id="mechanicForm" class="form-grid">
+          <div class="field">
+            <label for="mechShopName">اسم الورشة / الفني + الشعار</label>
+            <input type="text" id="mechShopName" value="ورشة الإتقان للميكانيك والكهرباء - نبيل ك." required />
+          </div>
+          <div class="field">
+            <label for="mechPhone">رقم الهاتف (+213) + OTP</label>
+            <input type="text" id="mechPhone" value="+213 661 40 72 88 (OTP مؤكد)" />
+          </div>
+          <div class="field">
+            <label for="mechSpecialty">التخصص الرئيسي</label>
+            <select id="mechSpecialty">
+              <option value="ميكانيك عام + متنقل" selected>ميكانيك عام + ميكانيك متنقل</option>
+              <option value="كهربائي سيارات + Alternateur / Démarreur">كهربائي سيارات + Alternateur / Démarreur</option>
+              <option value="تشخيص بالكمبيوتر Valise de diagnostic">تشخيص بالكمبيوتر Valise de diagnostic</option>
+              <option value="ميكانيك شاحنات ثقيلة">ميكانيك شاحنات ثقيلة</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="mechAddress">العنوان الدقيق وساعات العمل</label>
+            <input type="text" id="mechAddress" value="حي زواغي سليمان، قسنطينة — 08:00 إلى 22:00" />
+          </div>
+          <div class="field full">
+            <label for="mechServicesList">قائمة الخدمات والأسعار والصور/الوثائق</label>
+            <textarea id="mechServicesList" rows="2">فحص Valise (2,500 دج)، إصلاح مولد الشحن Alternateur (4,000 دج)، تغيير بطارية/فرامل — وثائق الورشة وصورها مكتملة</textarea>
+          </div>
+          <div class="field full">
+            <button type="submit" class="btn btn-primary">حفظ معلومات الورشة وتفعيلها للزبائن</button>
+            <span id="mechSaveStatus" style="margin-right: 10px; font-size: 0.86rem; font-weight: 700; color: var(--green);"></span>
+          </div>
+        </form>
       </div>
     </section>
   </main>
 
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script>
-    const WILAYAS_58 = [
-      "01 - أدرار", "02 - الشلف", "03 - الأغواط", "04 - أم البواقي", "05 - باتنة", "06 - بجاية",
-      "07 - بسكرة", "08 - بشار", "09 - البليدة", "10 - البويرة", "11 - تمنراست", "12 - تبسة",
-      "13 - تلمسان", "14 - تيارت", "15 - تيزي وزو", "16 - الجزائر", "17 - الجلفة", "18 - جيجل",
-      "19 - سطيف", "20 - سعيدة", "21 - سكيكدة", "22 - سيدي بلعباس", "23 - عنابة", "24 - قالمة",
-      "25 - قسنطينة", "26 - المدية", "27 - مستغانم", "28 - المسيلة", "29 - معسكر", "30 - ورقلة",
-      "31 - وهران", "32 - البيض", "33 - إليزي", "34 - برج بوعريريج", "35 - بومرداس", "36 - الطارف",
-      "37 - تندوف", "38 - تيسمسيلت", "39 - الوادي", "40 - خنشلة", "41 - سوق أهراس", "42 - تيبازة",
-      "43 - ميلة", "44 - عين الدفلى", "45 - النعامة", "46 - عين تموشنت", "47 - غرداية", "48 - غيليزان",
-      "49 - تيميمون", "50 - برج باجي مختار", "51 - أولاد جلال", "52 - بني عباس", "53 - عين صالح",
-      "54 - عين قزام", "55 - تقرت", "56 - جانت", "57 - المغير", "58 - المنيعة"
+    // إحداثيات افتراضية في قسنطينة (36.3650, 6.6147)
+    let clientCoords = [36.3650, 6.6147];
+    let destCoords = [36.6806, 3.6669]; // اليسير افتراضياً
+
+    const workshopsData = [
+      {
+        id: "w1",
+        name: "ورشة الإتقان للميكانيك والكهرباء",
+        specialty: "ميكانيك متنقل + كهرباء سيارات + Valise",
+        coords: [36.3520, 6.6350],
+        available: true
+      },
+      {
+        id: "w2",
+        name: "ورشة الأمل للجر والتشخيص",
+        specialty: "ميكانيك عام + بطاريات وفرامل",
+        coords: [36.3820, 6.5980],
+        available: true
+      },
+      {
+        id: "w3",
+        name: "ورشة اليسير للخدمات السريعة",
+        specialty: "كهربائي سيارات + ميكانيك",
+        coords: [36.6820, 3.6710],
+        available: true
+      }
     ];
 
-    const SERVICES = {
-      TOWING_LIGHT: { name: "جر سيارة خفيفة", base: 2500, perKm: 90, perMin: 0, min: 3000 },
-      TOWING_FLATBED: { name: "نقل Flatbed", base: 3500, perKm: 110, perMin: 0, min: 4000 },
-      TOWING_HEAVY: { name: "جر شاحنات ثقيلة", base: 8000, perKm: 250, perMin: 0, min: 10000 },
-      MOBILE_MECHANIC: { name: "ميكانيك متنقل", base: 2000, perKm: 60, perMin: 20, min: 2500 },
-      AUTO_ELECTRICIAN: { name: "كهربائي سيارات", base: 2000, perKm: 60, perMin: 20, min: 2500 },
-      LOCKOUT: { name: "فتح السيارة", base: 2500, perKm: 50, perMin: 0, min: 2500 },
-      FUEL_DELIVERY: { name: "تزويد وقود", base: 1500, perKm: 50, perMin: 0, min: 2000 },
-      TIRE_CHANGE: { name: "تغيير إطار", base: 1500, perKm: 50, perMin: 0, min: 2000 },
-      BATTERY_JUMP: { name: "بطارية", base: 1500, perKm: 50, perMin: 0, min: 2000 }
-    };
-
-    const VEHICLES = {
-      CAR: { name: "سيارة سياحية", mult: 1.0 },
-      LUXURY_CAR: { name: "سيارة فاخرة", mult: 1.25 },
-      LIGHT_TRUCK: { name: "شاحنة خفيفة", mult: 1.4 },
-      HEAVY_TRUCK: { name: "شاحنة ثقيلة", mult: 2.5 },
-      BUS: { name: "حافلة", mult: 2.8 }
-    };
-
-    const PROVIDERS = [
-      { name: "ديبانور الأوراس — رضا م.", role: "جر خفيف + Flatbed", dist: 3.8, eta: 10, rating: 4.9, trips: 340 },
-      { name: "ورشة النجم المتنقلة — كريم ع.", role: "ميكانيك متنقل + تشخيص", dist: 6.4, eta: 15, rating: 4.8, trips: 215 },
-      { name: "إلكترو أوتو DZ — أمين ب.", role: "كهربائي سيارات + شحن/بطارية", dist: 8.2, eta: 19, rating: 4.9, trips: 278 }
+    const depanneursData = [
+      {
+        id: "d1",
+        name: "ديبانور الشرق - حكيم ب.",
+        truck: "Flatbed + جر خفيف",
+        coords: [36.3690, 6.6210],
+        available: true,
+        rating: "4.9 ⭐"
+      },
+      {
+        id: "d2",
+        name: "ديبانور الطريق السيار - كريم م.",
+        truck: "جر متوسط وثقيل",
+        coords: [36.3420, 6.6050],
+        available: true,
+        rating: "4.8 ⭐"
+      }
     ];
 
-    // تعبئة الولايات الـ 58
-    const wilayaSelect = document.getElementById("wilayaInput");
-    WILAYAS_58.forEach((w) => {
-      const opt = document.createElement("option");
-      opt.value = w;
-      opt.textContent = w;
-      if (w.startsWith("25")) opt.selected = true;
-      wilayaSelect.appendChild(opt);
+    // تهيئة الخريطة
+    const map = L.map("map").setView(clientCoords, 8);
+    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+      attribution: "&copy; OpenStreetMap"
+    }).addTo(map);
+
+    const clientMarker = L.marker(clientCoords, { draggable: true }).addTo(map).bindPopup("📍 موقعك الحالي (الزبون)");
+    const destMarker = L.marker(destCoords).addTo(map).bindPopup("🏁 الوجهة المختارة");
+    const routeLine = L.polyline([clientCoords, destCoords], { color: "#0f766e", weight: 4, dashArray: "6,6" }).addTo(map);
+
+    const proMarkersLayer = L.layerGroup().addTo(map);
+
+    function haversineKm(a, b) {
+      const toRad = (v) => (v * Math.PI) / 180;
+      const R = 6371;
+      const dLat = toRad(b[0] - a[0]);
+      const dLon = toRad(b[1] - a[1]);
+      const h =
+        Math.sin(dLat / 2) ** 2 +
+        Math.cos(toRad(a[0])) * Math.cos(toRad(b[0])) * Math.sin(dLon / 2) ** 2;
+      return 2 * R * Math.asin(Math.sqrt(h));
+    }
+
+    function refreshMarkersAndRoute() {
+      clientMarker.setLatLng(clientCoords);
+      destMarker.setLatLng(destCoords);
+      routeLine.setLatLngs([clientCoords, destCoords]);
+
+      proMarkersLayer.clearLayers();
+      workshopsData.filter((w) => w.available).forEach((w) => {
+        L.circleMarker(w.coords, { radius: 8, color: "#15803d", fillColor: "#22c55e", fillOpacity: 0.9 })
+          .addTo(proMarkersLayer)
+          .bindPopup(`🔧 ${w.name}<br/>${w.specialty}`);
+      });
+
+      depanneursData.filter((d) => d.available).forEach((d) => {
+        L.circleMarker(d.coords, { radius: 8, color: "#1d4ed8", fillColor: "#3b82f6", fillOpacity: 0.9 })
+          .addTo(proMarkersLayer)
+          .bindPopup(`🚛 ${d.name}<br/>${d.truck} (${d.rating})`);
+      });
+
+      // تقدير مسافة الطرق (~1.25x المسافة الهوائية)
+      const roadKm = Math.max(2, Math.round(haversineKm(clientCoords, destCoords) * 1.25));
+      document.getElementById("roadDistBadge").textContent = `المسافة التقديرية: ~${roadKm} كم`;
+
+      const svcVal = document.getElementById("serviceTypeSelect").value;
+      const baseMap = {
+        TOWING_LIGHT: [2500, 90, 3000],
+        TOWING_FLATBED: [3500, 110, 4000],
+        TOWING_HEAVY: [8000, 250, 10000],
+        MOBILE_MECHANIC: [2000, 60, 2500],
+        AUTO_ELECTRICIAN: [2000, 60, 2500],
+        BATTERY_JUMP: [1500, 50, 2000],
+        TIRE_CHANGE: [1500, 50, 2000]
+      };
+      const [base, perKm, minFare] = baseMap[svcVal] || [2000, 70, 2500];
+      const rawFare = base + roadKm * perKm;
+      const finalFare = Math.round(Math.max(minFare, rawFare) / 100) * 100;
+      document.getElementById("estimatedFareDisplay").textContent = `${finalFare.toLocaleString("ar-DZ")} دج`;
+    }
+
+    clientMarker.on("dragend", (e) => {
+      const p = e.target.getLatLng();
+      clientCoords = [p.lat, p.lng];
+      refreshMarkersAndRoute();
     });
 
-    // تبديل الأدوار الأربعة
+    map.on("click", (e) => {
+      destCoords = [e.latlng.lat, e.latlng.lng];
+      document.getElementById("activeDestLabel").textContent = `نقطة محددة على الخريطة (${e.latlng.lat.toFixed(3)}, ${e.latlng.lng.toFixed(3)})`;
+      refreshMarkersAndRoute();
+    });
+
+    document.getElementById("locateClientBtn").addEventListener("click", () => {
+      if (!navigator.geolocation) return;
+      navigator.geolocation.getCurrentPosition((pos) => {
+        clientCoords = [pos.coords.latitude, pos.coords.longitude];
+        map.setView(clientCoords, 11);
+        refreshMarkersAndRoute();
+      });
+    });
+
+    // تبديل وضع الوجهة (مدينة أو أقرب ورشة مفعّلة)
+    const modeCityBtn = document.getElementById("modeCityBtn");
+    const modeWorkshopBtn = document.getElementById("modeWorkshopBtn");
+    const cityDestBox = document.getElementById("cityDestBox");
+    const workshopDestBox = document.getElementById("workshopDestBox");
+    let chosenWorkshopId = null;
+
+    modeCityBtn.addEventListener("click", () => {
+      modeCityBtn.classList.add("active");
+      modeWorkshopBtn.classList.remove("active");
+      cityDestBox.style.display = "grid";
+      workshopDestBox.style.display = "none";
+      applyCityDest();
+    });
+
+    modeWorkshopBtn.addEventListener("click", () => {
+      modeWorkshopBtn.classList.add("active");
+      modeCityBtn.classList.remove("active");
+      cityDestBox.style.display = "none";
+      workshopDestBox.style.display = "block";
+      renderActiveWorkshops();
+    });
+
+    function applyCityDest() {
+      const sel = document.getElementById("destCitySelect");
+      const opt = sel.options[sel.selectedIndex];
+      const custom = document.getElementById("customDestInput").value.trim();
+      destCoords = [Number(opt.dataset.lat), Number(opt.dataset.lng)];
+      document.getElementById("activeDestLabel").textContent = custom ? `${opt.value} — ${custom}` : opt.value;
+      refreshMarkersAndRoute();
+    }
+
+    document.getElementById("destCitySelect").addEventListener("change", applyCityDest);
+    document.getElementById("customDestInput").addEventListener("input", applyCityDest);
+    document.getElementById("serviceTypeSelect").addEventListener("change", refreshMarkersAndRoute);
+
+    function renderActiveWorkshops() {
+      const container = document.getElementById("activeWorkshopsList");
+      container.innerHTML = "";
+
+      const activeList = workshopsData
+        .filter((w) => w.available)
+        .map((w) => ({ ...w, dist: haversineKm(clientCoords, w.coords) }))
+        .sort((a, b) => a.dist - b.dist);
+
+      activeList.forEach((w) => {
+        const box = document.createElement("div");
+        box.className = `workshop-item ${chosenWorkshopId === w.id ? "chosen" : ""}`;
+        box.innerHTML = `
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+            <strong>${w.name}</strong>
+            <span class="badge-ok">متاحة ومفعّلة • ${w.dist.toFixed(1)} كم</span>
+          </div>
+          <div style="font-size:0.83rem; color:var(--muted); margin:4px 0 8px;">${w.specialty}</div>
+          <div class="inline-row">
+            <button type="button" class="btn btn-soft chat-w-btn">💬 دردشة مع الورشة</button>
+            <button type="button" class="btn btn-primary set-w-btn">🏁 اعتماد هذه الورشة كوجهة</button>
+          </div>
+        `;
+
+        box.querySelector(".chat-w-btn").addEventListener("click", () => {
+          appendChat("pro", `(${w.name}): أهلاً بك، ورشتنا مفعّلة ومتاحة الآن. كيف يمكننا مساعدتك قبل التوجه إلينا؟`);
+        });
+
+        box.querySelector(".set-w-btn").addEventListener("click", () => {
+          chosenWorkshopId = w.id;
+          destCoords = [...w.coords];
+          document.getElementById("activeDestLabel").textContent = `ورشة: ${w.name}`;
+          map.panTo(destCoords);
+          renderActiveWorkshops();
+          refreshMarkersAndRoute();
+        });
+
+        container.appendChild(box);
+      });
+    }
+
+    function renderDepanneursList() {
+      const list = document.getElementById("depanneursLiveList");
+      list.innerHTML = "";
+      depanneursData.forEach((d) => {
+        const dist = haversineKm(clientCoords, d.coords).toFixed(1);
+        const item = document.createElement("div");
+        item.className = "workshop-item";
+        item.innerHTML = `
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <strong>${d.name}</strong>
+            <span class="${d.available ? "badge-ok" : "badge-off"}">${d.available ? `متاح • ${dist} كم` : "غير متاح"}</span>
+          </div>
+          <div style="font-size:0.83rem; color:var(--muted); margin-top:4px;">${d.truck} • ${d.rating}</div>
+        `;
+        list.appendChild(item);
+      });
+    }
+
+    // الدردشة الفورية
+    function appendChat(sender, text) {
+      const log = document.getElementById("clientChatLog");
+      const div = document.createElement("div");
+      div.className = `msg ${sender}`;
+      div.textContent = text;
+      log.appendChild(div);
+      log.scrollTop = log.scrollHeight;
+    }
+
+    document.getElementById("clientChatSend").addEventListener("click", () => {
+      const inp = document.getElementById("clientChatInput");
+      const val = inp.value.trim();
+      if (!val) return;
+      appendChat("client", val);
+      inp.value = "";
+      setTimeout(() => {
+        appendChat("pro", "تم استلام رسالتك، يمكننا استقبال سيارتك أو إرسال تدخل فوري، اضغط (اعتماد هذه الورشة كوجهة) متى كنت جاهزاً.");
+      }, 300);
+    });
+
+    // تبديل الأدوار
     document.querySelectorAll(".role-tab").forEach((tab) => {
       tab.addEventListener("click", () => {
         document.querySelectorAll(".role-tab").forEach((t) => t.classList.remove("active"));
         document.querySelectorAll(".role-panel").forEach((p) => p.classList.remove("active"));
         tab.classList.add("active");
         document.getElementById(`panel-${tab.dataset.role}`).classList.add("active");
+        setTimeout(() => map.invalidateSize(), 120);
       });
     });
 
-    // حساب السعر التلقائي
-    const serviceInput = document.getElementById("serviceInput");
-    const vehicleInput = document.getElementById("vehicleInput");
-    const roadKmInput = document.getElementById("roadKmInput");
-    const etaMinInput = document.getElementById("etaMinInput");
-    const nightWeekendInput = document.getElementById("nightWeekendInput");
-    const harshRoadInput = document.getElementById("harshRoadInput");
-    const clientPriceOut = document.getElementById("clientPriceOut");
-    const clientBreakdownOut = document.getElementById("clientBreakdownOut");
-
-    function updatePricing() {
-      const svc = SERVICES[serviceInput.value];
-      const veh = VEHICLES[vehicleInput.value];
-      const km = Math.max(1, Number(roadKmInput.value) || 1);
-      const mins = Math.max(1, Number(etaMinInput.value) || 10);
-      const tMult = nightWeekendInput.checked ? 1.2 : 1.0;
-      const zMult = harshRoadInput.checked ? 1.15 : 1.0;
-
-      const raw = svc.base + km * svc.perKm + mins * svc.perMin;
-      const total = Math.round(Math.max(svc.min, raw * veh.mult * tMult * zMult) / 100) * 100;
-      const rate = Number(document.getElementById("commissionRateInput")?.value) || 15;
-      const comm = Math.round(total * (rate / 100));
-
-      clientPriceOut.textContent = `${total.toLocaleString("ar-DZ")} دج`;
-      clientBreakdownOut.innerHTML = `
-        <li>• الولاية: <strong>${wilayaSelect.value}</strong></li>
-        <li>• الخدمة (${svc.name}): ${svc.base.toLocaleString("ar-DZ")} دج + (${km} كم × ${svc.perKm} دج)</li>
-        <li>• المركبة (${veh.name}): ×${veh.mult} | توقيت/طريق: ×${(tMult * zMult).toFixed(2)}</li>
-        <li>• عمولة المنصة التقديرية (${rate}%): ${comm.toLocaleString("ar-DZ")} دج</li>
-      `;
-    }
-
-    [wilayaSelect, serviceInput, vehicleInput, roadKmInput, etaMinInput, nightWeekendInput, harshRoadInput]
-      .forEach((el) => el.addEventListener("input", updatePricing));
-
-    // اختيار وسيلة الدفع
-    let selectedPayment = "Espèces (نقداً)";
-    document.querySelectorAll(".pay-chip").forEach((chip) => {
-      chip.addEventListener("click", () => {
-        document.querySelectorAll(".pay-chip").forEach((c) => c.classList.remove("selected"));
-        chip.classList.add("selected");
-        selectedPayment = chip.dataset.pay;
-        document.getElementById("selectedPayLabel").textContent = `الدفع: ${selectedPayment}`;
-      });
-    });
-
-    // تحديد GPS محلي
-    document.getElementById("detectGpsBtn").addEventListener("click", () => {
-      const gpsField = document.getElementById("gpsLocationInput");
-      if (!navigator.geolocation) {
-        gpsField.value = `${wilayaSelect.value} — إحداثيات تقريبية (36.3650, 6.6147)`;
-        return;
-      }
-      gpsField.value = "جاري تحديد الموقع عبر GPS...";
-      navigator.geolocation.getCurrentPosition(
-        (pos) => {
-          const lat = pos.coords.latitude.toFixed(4);
-          const lng = pos.coords.longitude.toFixed(4);
-          gpsField.value = `${wilayaSelect.value} — GPS (${lat}, ${lng})`;
-        },
-        () => {
-          gpsField.value = `${wilayaSelect.value} — موقع يدوي مؤكد على الطريق`;
-        }
-      );
-    });
-
-    // عرض مقدمي الخدمة والتتبع المباشر
-    const providersContainer = document.getElementById("providersContainer");
-    const liveTrackingBox = document.getElementById("liveTrackingBox");
-    const trackingHeader = document.getElementById("trackingHeader");
-    const trackingDetails = document.getElementById("trackingDetails");
-
-    function startLiveOrder(provider) {
-      liveTrackingBox.style.display = "block";
-      document.getElementById("ratingFeedback").textContent = "";
-      trackingHeader.textContent = `📡 طلب نشط مع: ${provider.name}`;
-      trackingDetails.textContent = `المسار نشط • الوصول المتوقع خلال ${provider.eta} دقيقة • وسيلة الدفع: ${selectedPayment} • السعر المقدر: ${clientPriceOut.textContent}`;
-    }
-
-    PROVIDERS.forEach((p) => {
-      const card = document.createElement("div");
-      card.className = "provider-card";
-      card.innerHTML = `
-        <div class="provider-head">
-          <strong>${p.name}</strong>
-          <span class="badge-ok">متاح الآن</span>
-        </div>
-        <div class="provider-meta">
-          <span>🛠️ ${p.role}</span>
-          <span>📍 ${p.dist} كم (~${p.eta} د)</span>
-          <span>⭐ ${p.rating} (${p.trips} خدمة)</span>
-        </div>
-        <button type="button" class="btn btn-primary">تأكيد الطلب وبدء التتبع</button>
-      `;
-      card.querySelector("button").addEventListener("click", () => startLiveOrder(p));
-      providersContainer.appendChild(card);
-    });
-
-    document.getElementById("heroEmergencyBtn").addEventListener("click", () => {
+    document.getElementById("quickHelpBtn").addEventListener("click", () => {
       document.querySelector('[data-role="client"]').click();
-      startLiveOrder(PROVIDERS[0]);
-      document.getElementById("gpsLocationInput").focus();
+      document.getElementById("locateClientBtn").click();
     });
 
-    document.getElementById("completeServiceBtn").addEventListener("click", () => {
-      trackingDetails.textContent = `تم تأكيد الوصول وإتمام الخدمة بنجاح (${selectedPayment}). شكراً لاستخدامك ديبانور DZ.`;
+    // حالة GPS للديبانور عند "متاح"
+    function setDepStatus(status) {
+      const isAvail = status === "AVAILABLE";
+      depanneursData[0].available = isAvail;
+      const badge = document.getElementById("depLiveBadge");
+      const banner = document.getElementById("depGpsBanner");
+
+      if (isAvail) {
+        badge.className = "badge-ok";
+        badge.textContent = "متاح — GPS يعمل";
+        banner.className = "gps-banner live";
+        banner.innerHTML = "🟢 الحالة الحالية: <strong>متاح (Disponible)</strong> — تم تشغيل موقعك الجغرافي (GPS) تلقائياً ويظهر على الخريطة.";
+      } else if (status === "BUSY") {
+        badge.className = "badge-warn";
+        badge.textContent = "مشغول";
+        banner.className = "gps-banner";
+        banner.innerHTML = "🟡 الحالة الحالية: <strong>مشغول (Occupé)</strong> — تم إيقاف استقبال الطلبات الجديدة مؤقتاً.";
+      } else {
+        badge.className = "badge-off";
+        badge.textContent = "خارج الخدمة";
+        banner.className = "gps-banner";
+        banner.innerHTML = "⚪ الحالة الحالية: <strong>خارج الخدمة</strong> — لن تظهر كمتاح على خريطة الطلبات الجديدة.";
+      }
+      renderDepanneursList();
+      refreshMarkersAndRoute();
+    }
+
+    document.getElementById("depSetAvailableBtn").addEventListener("click", () => setDepStatus("AVAILABLE"));
+    document.getElementById("depSetBusyBtn").addEventListener("click", () => setDepStatus("BUSY"));
+    document.getElementById("depSetOfflineBtn").addEventListener("click", () => setDepStatus("OFFLINE"));
+
+    document.getElementById("depanneurForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      depanneursData[0].name = document.getElementById("depName").value.trim() || depanneursData[0].name;
+      depanneursData[0].truck = document.getElementById("depTruckType").value;
+      setDepStatus("AVAILABLE");
+      document.getElementById("depSaveStatus").textContent = "تم حفظ معلومات الديبانور وتفعيل GPS بنجاح!";
     });
 
-    document.getElementById("rateDemoBtn").addEventListener("click", () => {
-      document.getElementById("ratingFeedback").textContent = "تم تسجيل تقييمك (5/5 نجوم) بنجاح!";
+    // حالة GPS للميكانيكي / الكهربائي عند "متاح"
+    function setMechStatus(status) {
+      const isAvail = status === "AVAILABLE";
+      workshopsData[0].available = isAvail;
+      const badge = document.getElementById("mechLiveBadge");
+      const banner = document.getElementById("mechGpsBanner");
+
+      if (isAvail) {
+        badge.className = "badge-ok";
+        badge.textContent = "متاح — GPS يعمل";
+        banner.className = "gps-banner live";
+        banner.innerHTML = "🟢 الحالة الحالية: <strong>متاح (Disponible)</strong> — موقع الورشة / التدخل المتنقل (GPS) نشط ومفعّل للزبائن.";
+      } else if (status === "BUSY") {
+        badge.className = "badge-warn";
+        badge.textContent = "مشغول";
+        banner.className = "gps-banner";
+        banner.innerHTML = "🟡 الحالة الحالية: <strong>مشغول</strong> — يمكنك إتمام الدردشة مع الزبائن الحاليين دون استقبال طلبات طارئة جديدة.";
+      } else {
+        badge.className = "badge-off";
+        badge.textContent = "خارج الخدمة";
+        banner.className = "gps-banner";
+        banner.innerHTML = "⚪ الحالة الحالية: <strong>خارج الخدمة</strong> — الورشة متوقفة حالياً عن استقبال الطلبات.";
+      }
+      renderActiveWorkshops();
+      refreshMarkersAndRoute();
+    }
+
+    document.getElementById("mechSetAvailableBtn").addEventListener("click", () => setMechStatus("AVAILABLE"));
+    document.getElementById("mechSetBusyBtn").addEventListener("click", () => setMechStatus("BUSY"));
+    document.getElementById("mechSetOfflineBtn").addEventListener("click", () => setMechStatus("OFFLINE"));
+
+    document.getElementById("mechanicForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      workshopsData[0].name = document.getElementById("mechShopName").value.trim() || workshopsData[0].name;
+      workshopsData[0].specialty = document.getElementById("mechSpecialty").value;
+      setMechStatus("AVAILABLE");
+      document.getElementById("mechSaveStatus").textContent = "تم حفظ بيانات الورشة وتفعيل GPS بنجاح!";
     });
 
-    // الدردشة الفورية
-    document.getElementById("sendChatBtn").addEventListener("click", () => {
-      const input = document.getElementById("chatInput");
-      const text = input.value.trim();
-      if (!text) return;
-      const log = document.getElementById("chatLog");
-      const m1 = document.createElement("div");
-      m1.className = "msg client";
-      m1.textContent = text;
-      log.appendChild(m1);
-
-      const m2 = document.createElement("div");
-      m2.className = "msg pro";
-      m2.textContent = "تم استلام رسالتك، نحن في الطريق إليك عبر أقصر مسلك متاح.";
-      log.appendChild(m2);
-
-      input.value = "";
-      log.scrollTop = log.scrollHeight;
-    });
-
-    // أزرار حالة الديبانور وعدّاد 60 ثانية
-    document.querySelectorAll("[data-dep-status]").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        document.getElementById("depStatusBadge").textContent = btn.dataset.depStatus;
-      });
-    });
-
-    let depSec = 60;
-    const depTimerEl = document.getElementById("depTimerCount");
-    setInterval(() => {
-      depSec = depSec > 1 ? depSec - 1 : 60;
-      if (depTimerEl) depTimerEl.textContent = String(depSec);
-    }, 1000);
-
-    document.getElementById("acceptJobBtn").addEventListener("click", () => {
-      document.getElementById("depActionResult").textContent = "✅ تم قبول الطلب — جاري فتح الملاحة GPS نحو مخرج الخروب.";
-    });
-
-    document.getElementById("rejectJobBtn").addEventListener("click", () => {
-      document.getElementById("depActionResult").textContent = "تم رفض الطلب وتحويله تلقائياً إلى أقرب شاحنة متاحة.";
-    });
-
-    // فاتورة الورشة
-    document.getElementById("addInvoiceBtn").addEventListener("click", () => {
-      const sName = document.getElementById("garageServiceName").value.trim() || "فحص وتشخيص عطل";
-      const price = Number(document.getElementById("garageServicePrice").value) || 2500;
-      const client = document.getElementById("garageClientName").value.trim() || "زبون مباشر";
-      document.getElementById("garageInvoiceLog").textContent =
-        `تم تسجيل فاتورة لـ (${client}): ${sName} — بقيمة ${price.toLocaleString("ar-DZ")} دج.`;
-    });
-
-    // حفظ إعدادات الأدمن
-    document.getElementById("saveAdminConfigBtn").addEventListener("click", () => {
-      const rate = document.getElementById("commissionRateInput").value;
-      const promo = document.getElementById("promoCodeInput").value;
-      document.getElementById("adminSaveMsg").textContent =
-        `تم تحديث العمولة إلى ${rate}% والعرض النشط: ${promo}.`;
-      updatePricing();
-    });
-
-    updatePricing();
+    renderActiveWorkshops();
+    renderDepanneursList();
+    refreshMarkersAndRoute();
   </script>
 </body>
 </html>
