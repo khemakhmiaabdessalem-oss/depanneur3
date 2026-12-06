@@ -1,0 +1,1449 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ديبانور DZ - المنصة الأولى للمساعدة على الطريق في الجزائر</title>
+    
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@300;400;500;700;800;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: { sans: ['Tajawal', 'sans-serif'] },
+                    colors: {
+                        brand: {
+                            yellow: '#FFC107',
+                            yellowDark: '#FFA000',
+                            black: '#1a1a1a',
+                            darkGray: '#2d2d2d',
+                            red: '#DC2626',
+                            green: '#10B981',
+                            blue: '#3B82F6',
+                            purple: '#8B5CF6',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    
+    <style>
+        .hide { display: none !important; }
+        .fade-in { animation: fadeIn 0.4s ease-in-out; }
+        @keyframes fadeIn { 
+            from { opacity: 0; transform: translateY(10px); } 
+            to { opacity: 1; transform: translateY(0); } 
+        }
+        
+        #map, #driver-map, #tracking-map, #workshop-map {
+            height: 100%;
+            width: 100%;
+            z-index: 1;
+        }
+        
+        .sos-pulse {
+            animation: sosPulse 2s infinite;
+        }
+        @keyframes sosPulse {
+            0% { box-shadow: 0 0 0 0 rgba(220, 38, 38, 0.7); }
+            70% { box-shadow: 0 0 0 20px rgba(220, 38, 38, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(220, 38, 38, 0); }
+        }
+        
+        .progress-bar {
+            background: linear-gradient(90deg, #10B981 0%, #FFC107 100%);
+            background-size: 200% 100%;
+            animation: progressShine 2s linear infinite;
+        }
+        @keyframes progressShine {
+            0% { background-position: 200% 0; }
+            100% { background-position: -200% 0; }
+        }
+        
+        .custom-marker {
+            background: transparent;
+            border: none;
+        }
+        .marker-pin {
+            width: 40px;
+            height: 40px;
+            border-radius: 50% 50% 50% 0;
+            position: absolute;
+            transform: rotate(-45deg);
+            left: 50%;
+            top: 50%;
+            margin: -20px 0 0 -20px;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.3);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .marker-pin i {
+            transform: rotate(45deg);
+            font-size: 18px;
+        }
+        .marker-pin.customer { background: #DC2626; }
+        .marker-pin.customer i { color: white; }
+        .marker-pin.driver { background: #FFC107; }
+        .marker-pin.driver i { color: #1a1a1a; }
+        .marker-pin.destination { background: #10B981; }
+        .marker-pin.destination i { color: white; }
+        .marker-pin.workshop { background: #3B82F6; }
+        .marker-pin.workshop i { color: white; }
+        
+        .chat-message {
+            animation: slideIn 0.3s ease-out;
+        }
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: #f1f1f1; }
+        ::-webkit-scrollbar-thumb { background: #FFC107; border-radius: 4px; }
+        
+        .tab-active {
+            border-bottom: 3px solid #FFC107;
+            color: #1a1a1a;
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body class="bg-gray-100 text-gray-800 font-sans">
+
+    <!-- ==================== شريط التنقل العلوي ==================== -->
+    <nav class="bg-brand-black text-white sticky top-0 z-50 shadow-lg">
+        <div class="max-w-7xl mx-auto px-4">
+            <div class="flex justify-between h-16 items-center">
+                <div class="flex items-center gap-3">
+                    <div class="bg-brand-yellow text-brand-black p-2 rounded-lg">
+                        <i class="fa-solid fa-truck-pickup text-xl"></i>
+                    </div>
+                    <div>
+                        <h1 class="font-bold text-lg leading-tight">ديبانور <span class="text-brand-yellow">DZ</span></h1>
+                        <p class="text-xs text-gray-400">المساعدة على الطريق 24/7</p>
+                    </div>
+                </div>
+                
+                <div class="flex bg-white/10 rounded-full p-1 gap-1">
+                    <button onclick="switchView('customer')" id="btn-customer" class="px-3 py-2 rounded-full text-xs font-bold transition bg-brand-yellow text-brand-black">
+                        <i class="fa-solid fa-user ml-1"></i> زبون
+                    </button>
+                    <button onclick="switchView('driver')" id="btn-driver" class="px-3 py-2 rounded-full text-xs font-bold transition text-white">
+                        <i class="fa-solid fa-truck ml-1"></i> سائق
+                    </button>
+                    <button onclick="switchView('workshops')" id="btn-workshops" class="px-3 py-2 rounded-full text-xs font-bold transition text-white">
+                        <i class="fa-solid fa-wrench ml-1"></i> ورشات
+                    </button>
+                </div>
+
+                <button class="relative text-white hover:text-brand-yellow transition">
+                    <i class="fa-solid fa-bell text-xl"></i>
+                    <span class="absolute -top-1 -right-1 bg-brand-red text-white text-xs w-5 h-5 rounded-full flex items-center justify-center">3</span>
+                </button>
+            </div>
+        </div>
+    </nav>
+
+    <!-- ==================== واجهة الزبون ==================== -->
+    <div id="customer-view" class="fade-in">
+        
+        <!-- شاشة 1: الخريطة الرئيسية -->
+        <div id="customer-screen-main" class="relative" style="height: calc(100vh - 64px);">
+            <div id="map" class="absolute inset-0"></div>
+            
+            <!-- شريط الموقع -->
+            <div class="absolute top-4 right-4 left-4 z-10 max-w-md mx-auto">
+                <div class="bg-white rounded-2xl shadow-xl p-3 flex items-center gap-3">
+                    <div class="bg-brand-red w-10 h-10 rounded-full flex items-center justify-center">
+                        <i class="fa-solid fa-location-dot text-white"></i>
+                    </div>
+                    <div class="flex-1">
+                        <p class="text-xs text-gray-500">موقعك الحالي</p>
+                        <p id="user-location-text" class="font-bold text-brand-black text-sm">جاري تحديد موقعك...</p>
+                    </div>
+                    <button onclick="getUserLocation()" class="text-brand-yellow hover:text-brand-yellowDark">
+                        <i class="fa-solid fa-arrows-rotate text-xl"></i>
+                    </button>
+                </div>
+            </div>
+            
+            <!-- عداد مقدمي الخدمة -->
+            <div class="absolute top-24 right-4 left-4 z-10 max-w-md mx-auto">
+                <div class="bg-white/95 backdrop-blur-sm rounded-xl shadow-lg p-3 flex items-center justify-around text-center">
+                    <div>
+                        <p class="text-2xl font-black text-brand-yellow">12</p>
+                        <p class="text-xs text-gray-600">ديبانور</p>
+                    </div>
+                    <div class="border-r border-gray-200 h-10"></div>
+                    <div>
+                        <p class="text-2xl font-black text-blue-600">8</p>
+                        <p class="text-xs text-gray-600">ميكانيك</p>
+                    </div>
+                    <div class="border-r border-gray-200 h-10"></div>
+                    <div>
+                        <p class="text-2xl font-black text-purple-600">5</p>
+                        <p class="text-xs text-gray-600">كهربائي</p>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- زر SOS -->
+            <div class="absolute bottom-6 right-0 left-0 z-10 flex justify-center">
+                <button onclick="showDestinationScreen()" class="bg-gradient-to-r from-brand-red to-red-700 text-white px-8 py-4 rounded-full shadow-2xl sos-pulse flex items-center gap-3 hover:scale-105 transition-transform">
+                    <i class="fa-solid fa-triangle-exclamation text-2xl"></i>
+                    <span class="font-black text-lg">أحتاج مساعدة الآن</span>
+                </button>
+            </div>
+        </div>
+        
+        <!-- شاشة 2: تحديد الوجهة -->
+        <div id="customer-screen-destination" class="hide fixed inset-0 bg-white z-40 overflow-y-auto fade-in">
+            <div class="bg-gradient-to-br from-brand-black to-gray-900 text-white p-6 pb-8">
+                <div class="flex justify-between items-center mb-6">
+                    <button onclick="hideDestinationScreen()" class="text-white hover:text-brand-yellow">
+                        <i class="fa-solid fa-arrow-right text-xl"></i>
+                    </button>
+                    <h2 class="font-bold text-lg">طلب خدمة جديدة</h2>
+                    <div class="w-6"></div>
+                </div>
+                
+                <h3 class="text-2xl font-black mb-2">إلى أين سنأخذ سيارتك؟</h3>
+                <p class="text-gray-300 text-sm">حدد الوجهة لحساب التكلفة التقريبية</p>
+            </div>
+            
+            <div class="p-6 -mt-4">
+                <div class="bg-white rounded-2xl shadow-lg p-4 mb-4 border-r-4 border-brand-red">
+                    <div class="flex items-center gap-3">
+                        <div class="bg-brand-red w-10 h-10 rounded-full flex items-center justify-center">
+                            <i class="fa-solid fa-location-dot text-white"></i>
+                        </div>
+                        <div class="flex-1">
+                            <p class="text-xs text-gray-500">من</p>
+                            <p class="font-bold text-brand-black">موقعك الحالي</p>
+                            <p id="user-location-detail" class="text-xs text-gray-500">جاري التحديد...</p>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="flex justify-center my-2">
+                    <div class="bg-gray-200 w-10 h-10 rounded-full flex items-center justify-center">
+                        <i class="fa-solid fa-arrow-down text-gray-500"></i>
+                    </div>
+                </div>
+                
+                <div class="bg-white rounded-2xl shadow-lg p-4 mb-6 border-r-4 border-brand-green">
+                    <div class="flex items-center gap-3">
+                        <div class="bg-brand-green w-10 h-10 rounded-full flex items-center justify-center">
+                            <i class="fa-solid fa-flag-checkered text-white"></i>
+                        </div>
+                        <div class="flex-1">
+                            <p class="text-xs text-gray-500">إلى</p>
+                            <input type="text" id="destination-input" placeholder="أدخل الوجهة..." value="ورشة ميكانيك، باب الزوار" class="w-full font-bold text-brand-black outline-none text-sm">
+                        </div>
+                        <button class="text-brand-yellow">
+                            <i class="fa-solid fa-map-location-dot text-xl"></i>
+                        </button>
+                    </div>
+                </div>
+                
+                <h4 class="font-bold text-brand-black mb-3">نوع الخدمة</h4>
+                <div class="grid grid-cols-3 gap-2 mb-6">
+                    <button onclick="selectServiceType(this, 'tow')" class="service-type-btn bg-brand-yellow text-brand-black p-3 rounded-xl font-bold text-sm border-2 border-brand-yellow">
+                        <i class="fa-solid fa-truck text-xl mb-1 block"></i>
+                        جر السيارة
+                    </button>
+                    <button onclick="selectServiceType(this, 'mechanic')" class="service-type-btn bg-white text-gray-700 p-3 rounded-xl font-bold text-sm border-2 border-gray-200">
+                        <i class="fa-solid fa-wrench text-xl mb-1 block"></i>
+                        ميكانيك
+                    </button>
+                    <button onclick="selectServiceType(this, 'electric')" class="service-type-btn bg-white text-gray-700 p-3 rounded-xl font-bold text-sm border-2 border-gray-200">
+                        <i class="fa-solid fa-bolt text-xl mb-1 block"></i>
+                        كهربائي
+                    </button>
+                </div>
+                
+                <div class="bg-gradient-to-br from-brand-yellow/20 to-brand-yellow/5 border-2 border-brand-yellow rounded-2xl p-5 mb-6">
+                    <div class="flex justify-between items-center mb-3">
+                        <span class="text-gray-700 text-sm">المسافة المقدرة:</span>
+                        <span class="font-bold text-brand-black">12.5 كم</span>
+                    </div>
+                    <div class="flex justify-between items-center mb-3">
+                        <span class="text-gray-700 text-sm">الوقت المتوقع:</span>
+                        <span class="font-bold text-brand-black">25 دقيقة</span>
+                    </div>
+                    <div class="border-t border-brand-yellow/30 my-3"></div>
+                    <div class="flex justify-between items-center">
+                        <span class="font-bold text-brand-black">السعر المقدر:</span>
+                        <span class="text-3xl font-black text-brand-yellowDark">3,250 <span class="text-sm">دج</span></span>
+                    </div>
+                    <p class="text-xs text-gray-500 mt-2">* السعر قابل للتفاوض مع السائق</p>
+                </div>
+                
+                <button onclick="showDriversList()" class="w-full bg-brand-black text-white font-bold py-4 rounded-xl hover:bg-gray-800 transition shadow-lg">
+                    <i class="fa-solid fa-magnifying-glass ml-2"></i>
+                    ابحث عن أقرب سائق
+                </button>
+            </div>
+        </div>
+        
+        <!-- شاشة 3: قائمة السائقين -->
+        <div id="customer-screen-drivers" class="hide fixed inset-0 bg-gray-50 z-40 overflow-y-auto fade-in">
+            <div class="bg-brand-black text-white p-6 sticky top-0 z-10">
+                <div class="flex justify-between items-center mb-4">
+                    <button onclick="hideDriversList()" class="text-white hover:text-brand-yellow">
+                        <i class="fa-solid fa-arrow-right text-xl"></i>
+                    </button>
+                    <h2 class="font-bold text-lg">السائقون القريبون</h2>
+                    <div class="w-6"></div>
+                </div>
+                <p class="text-gray-300 text-sm">تم العثور على <span class="text-brand-yellow font-bold">5</span> سائقين قريبين منك</p>
+            </div>
+            
+            <div class="p-4 space-y-3">
+                <div class="bg-white rounded-2xl shadow-md p-4 border-2 border-brand-yellow">
+                    <div class="flex items-start gap-3 mb-3">
+                        <div class="relative">
+                            <div class="w-14 h-14 bg-brand-yellow rounded-full flex items-center justify-center text-xl font-black text-brand-black">
+                                م.ع
+                            </div>
+                            <div class="absolute -bottom-1 -right-1 bg-brand-green w-5 h-5 rounded-full border-2 border-white flex items-center justify-center">
+                                <i class="fa-solid fa-check text-white text-xs"></i>
+                            </div>
+                        </div>
+                        <div class="flex-1">
+                            <div class="flex items-center gap-2 mb-1">
+                                <h3 class="font-bold text-brand-black">محمد العربي</h3>
+                                <span class="bg-brand-yellow/20 text-brand-yellowDark text-xs px-2 py-0.5 rounded-full">⭐ الأقرب</span>
+                            </div>
+                            <p class="text-xs text-gray-500">شاحنة جر ثقيلة • الجزائر</p>
+                            <div class="flex items-center gap-1 mt-1">
+                                <span class="text-brand-yellow text-sm">★★★★★</span>
+                                <span class="text-xs text-gray-500">(4.9)</span>
+                            </div>
+                        </div>
+                        <div class="text-left">
+                            <p class="text-2xl font-black text-brand-green">1.2</p>
+                            <p class="text-xs text-gray-500">كم</p>
+                        </div>
+                    </div>
+                    <div class="flex items-center justify-between pt-3 border-t border-gray-100">
+                        <div class="flex items-center gap-4 text-sm">
+                            <div class="flex items-center gap-1">
+                                <i class="fa-solid fa-clock text-gray-400"></i>
+                                <span class="text-gray-700">5 دقائق</span>
+                            </div>
+                            <div class="flex items-center gap-1">
+                                <i class="fa-solid fa-money-bill text-gray-400"></i>
+                                <span class="font-bold text-brand-black">2,500 دج</span>
+                            </div>
+                        </div>
+                        <button onclick="openNegotiation('محمد العربي', 2500)" class="bg-brand-yellow text-brand-black px-4 py-2 rounded-lg font-bold text-sm hover:bg-brand-yellowDark transition">
+                            تفاوض
+                        </button>
+                    </div>
+                </div>
+                
+                <div class="bg-white rounded-2xl shadow-md p-4">
+                    <div class="flex items-start gap-3 mb-3">
+                        <div class="w-14 h-14 bg-blue-500 rounded-full flex items-center justify-center text-xl font-black text-white">
+                            ع.ك
+                        </div>
+                        <div class="flex-1">
+                            <h3 class="font-bold text-brand-black mb-1">عمر كريم</h3>
+                            <p class="text-xs text-gray-500">شاحنة جر متوسطة • الجزائر</p>
+                            <div class="flex items-center gap-1 mt-1">
+                                <span class="text-brand-yellow text-sm">★★★★★</span>
+                                <span class="text-xs text-gray-500">(4.7)</span>
+                            </div>
+                        </div>
+                        <div class="text-left">
+                            <p class="text-2xl font-black text-blue-600">2.8</p>
+                            <p class="text-xs text-gray-500">كم</p>
+                        </div>
+                    </div>
+                    <div class="flex items-center justify-between pt-3 border-t border-gray-100">
+                        <div class="flex items-center gap-4 text-sm">
+                            <div class="flex items-center gap-1">
+                                <i class="fa-solid fa-clock text-gray-400"></i>
+                                <span class="text-gray-700">10 دقائق</span>
+                            </div>
+                            <div class="flex items-center gap-1">
+                                <i class="fa-solid fa-money-bill text-gray-400"></i>
+                                <span class="font-bold text-brand-black">2,800 دج</span>
+                            </div>
+                        </div>
+                        <button onclick="openNegotiation('عمر كريم', 2800)" class="bg-brand-black text-white px-4 py-2 rounded-lg font-bold text-sm hover:bg-gray-800 transition">
+                            تفاوض
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- شاشة 4: التتبع المباشر -->
+        <div id="customer-screen-tracking" class="hide fixed inset-0 bg-white z-40 fade-in">
+            <div class="bg-gradient-to-r from-brand-green to-emerald-600 text-white p-4 sticky top-0 z-10 shadow-lg">
+                <div class="flex justify-between items-center">
+                    <button onclick="hideTrackingScreen()" class="text-white hover:text-gray-200">
+                        <i class="fa-solid fa-xmark text-xl"></i>
+                    </button>
+                    <div class="text-center">
+                        <p class="text-xs opacity-80">السائق في الطريق إليك</p>
+                        <p class="font-bold">يصل خلال <span id="eta-minutes">5</span> دقائق</p>
+                    </div>
+                    <div class="w-6"></div>
+                </div>
+                <div class="mt-3 bg-white/20 rounded-full h-2 overflow-hidden">
+                    <div id="progress-bar" class="progress-bar h-full rounded-full transition-all duration-1000" style="width: 30%"></div>
+                </div>
+            </div>
+            
+            <div id="tracking-map" style="height: 50vh;"></div>
+            
+            <div class="bg-white rounded-t-3xl shadow-xl -mt-6 relative z-10 p-5">
+                <div class="flex items-center gap-4 mb-4">
+                    <div class="w-16 h-16 bg-brand-yellow rounded-full flex items-center justify-center text-2xl font-black text-brand-black">
+                        م.ع
+                    </div>
+                    <div class="flex-1">
+                        <h3 class="font-bold text-lg text-brand-black">محمد العربي</h3>
+                        <p class="text-sm text-gray-500">شاحنة جر • رقم اللوحة: 12345-116</p>
+                        <div class="flex items-center gap-1 mt-1">
+                            <span class="text-brand-yellow">★★★★★</span>
+                            <span class="text-xs text-gray-500">4.9 (234)</span>
+                        </div>
+                    </div>
+                    <div class="flex flex-col gap-2">
+                        <button class="bg-brand-green text-white w-12 h-12 rounded-full flex items-center justify-center shadow-lg">
+                            <i class="fa-solid fa-phone"></i>
+                        </button>
+                        <button onclick="openChat('محمد العربي')" class="bg-brand-yellow text-brand-black w-12 h-12 rounded-full flex items-center justify-center shadow-lg">
+                            <i class="fa-solid fa-comment"></i>
+                        </button>
+                    </div>
+                </div>
+                
+                <div class="bg-gray-50 rounded-2xl p-4 mb-4">
+                    <div class="flex items-center gap-3 mb-3">
+                        <div class="bg-brand-red w-8 h-8 rounded-full flex items-center justify-center">
+                            <i class="fa-solid fa-location-dot text-white text-sm"></i>
+                        </div>
+                        <div class="flex-1">
+                            <p class="text-xs text-gray-500">من</p>
+                            <p class="font-bold text-sm text-brand-black">موقعك الحالي</p>
+                        </div>
+                    </div>
+                    <div class="border-r-2 border-dashed border-gray-300 mr-4 h-4"></div>
+                    <div class="flex items-center gap-3">
+                        <div class="bg-brand-green w-8 h-8 rounded-full flex items-center justify-center">
+                            <i class="fa-solid fa-flag-checkered text-white text-sm"></i>
+                        </div>
+                        <div class="flex-1">
+                            <p class="text-xs text-gray-500">إلى</p>
+                            <p class="font-bold text-sm text-brand-black">ورشة ميكانيك، باب الزوار</p>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="flex justify-between items-center bg-brand-yellow/10 border-2 border-brand-yellow rounded-2xl p-4 mb-4">
+                    <div>
+                        <p class="text-xs text-gray-600">السعر المتفق عليه</p>
+                        <p class="text-2xl font-black text-brand-yellowDark">2,500 دج</p>
+                    </div>
+                    <div class="text-left">
+                        <p class="text-xs text-gray-600">طريقة الدفع</p>
+                        <p class="font-bold text-brand-black">نقداً 💵</p>
+                    </div>
+                </div>
+                
+                <div class="grid grid-cols-2 gap-3">
+                    <button class="bg-gray-200 text-gray-700 font-bold py-3 rounded-xl hover:bg-gray-300 transition">
+                        <i class="fa-solid fa-xmark ml-1"></i> إلغاء
+                    </button>
+                    <button onclick="confirmArrival()" class="bg-brand-green text-white font-bold py-3 rounded-xl hover:bg-emerald-600 transition">
+                        <i class="fa-solid fa-check ml-1"></i> وصل السائق
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== واجهة السائق ==================== -->
+    <div id="driver-view" class="hide fade-in">
+        <div class="relative" style="height: calc(100vh - 64px);">
+            <div id="driver-map" class="absolute inset-0"></div>
+            
+            <div class="absolute top-4 right-4 left-4 z-10 max-w-md mx-auto">
+                <div class="bg-white rounded-2xl shadow-xl p-4 mb-3">
+                    <div class="flex items-center justify-between mb-3">
+                        <div>
+                            <p class="text-xs text-gray-500">حالتك الحالية</p>
+                            <p id="status-text" class="font-bold text-brand-green text-lg">
+                                <i class="fa-solid fa-circle-check"></i> متاح
+                            </p>
+                        </div>
+                        <label class="relative inline-flex items-center cursor-pointer">
+                            <input type="checkbox" id="availability-toggle" class="sr-only peer" checked onchange="toggleAvailability()">
+                            <div class="w-16 h-8 bg-gray-300 peer-checked:bg-brand-green rounded-full transition-colors after:content-[''] after:absolute after:top-1 after:right-1 after:bg-white after:rounded-full after:h-6 after:w-6 after:transition-all peer-checked:after:translate-x-[-32px]"></div>
+                        </label>
+                    </div>
+                    <div class="grid grid-cols-3 gap-2 text-center">
+                        <div class="bg-brand-yellow/10 rounded-xl p-2">
+                            <p class="text-xl font-black text-brand-yellowDark">7</p>
+                            <p class="text-xs text-gray-600">طلبات اليوم</p>
+                        </div>
+                        <div class="bg-brand-green/10 rounded-xl p-2">
+                            <p class="text-xl font-black text-brand-green">18,500</p>
+                            <p class="text-xs text-gray-600">أرباح (دج)</p>
+                        </div>
+                        <div class="bg-blue-50 rounded-xl p-2">
+                            <p class="text-xl font-black text-blue-600">4.9</p>
+                            <p class="text-xs text-gray-600">التقييم</p>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="bg-white/95 backdrop-blur-sm rounded-2xl shadow-lg p-3 flex items-center gap-3">
+                    <div class="bg-brand-green w-10 h-10 rounded-full flex items-center justify-center">
+                        <i class="fa-solid fa-satellite-dish text-white"></i>
+                    </div>
+                    <div class="flex-1">
+                        <p class="text-xs text-gray-500">GPS نشط - يتم تحديث موقعك كل 10 ثوان</p>
+                        <p id="driver-location-text" class="font-bold text-brand-black text-sm">جاري تحديد موقعك...</p>
+                    </div>
+                    <button onclick="getDriverLocation()" class="text-brand-green">
+                        <i class="fa-solid fa-location-crosshairs text-xl"></i>
+                    </button>
+                </div>
+            </div>
+            
+            <div id="new-request-popup" class="hide absolute bottom-6 right-4 left-4 z-10 max-w-md mx-auto">
+                <div class="bg-white rounded-2xl shadow-2xl p-5 border-2 border-brand-yellow">
+                    <div class="flex items-center justify-between mb-3">
+                        <div class="flex items-center gap-2">
+                            <div class="bg-brand-red w-3 h-3 rounded-full sos-pulse"></div>
+                            <p class="font-bold text-brand-red">طلب جديد!</p>
+                        </div>
+                        <div class="bg-brand-yellow/20 text-brand-yellowDark px-3 py-1 rounded-full text-sm font-bold">
+                            <i class="fa-solid fa-clock"></i> <span id="countdown">60</span>ث
+                        </div>
+                    </div>
+                    
+                    <div class="flex items-start gap-3 mb-3">
+                        <div class="w-12 h-12 bg-brand-red rounded-full flex items-center justify-center text-white font-bold">
+                            أ.ب
+                        </div>
+                        <div class="flex-1">
+                            <h4 class="font-bold text-brand-black">أمين بن عمر</h4>
+                            <p class="text-xs text-gray-500">سيارة سياحية • Peugeot 208 • بيضاء</p>
+                            <div class="flex items-center gap-2 mt-1 text-xs">
+                                <span class="bg-brand-yellow/20 text-brand-yellowDark px-2 py-0.5 rounded-full">
+                                    <i class="fa-solid fa-location-dot"></i> 1.2 كم
+                                </span>
+                                <span class="bg-blue-50 text-blue-600 px-2 py-0.5 rounded-full">
+                                    <i class="fa-solid fa-truck"></i> جر سيارة
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="bg-gray-50 rounded-xl p-3 mb-3">
+                        <div class="flex justify-between text-sm mb-1">
+                            <span class="text-gray-500">إلى:</span>
+                            <span class="font-bold text-brand-black">ورشة، باب الزوار</span>
+                        </div>
+                        <div class="flex justify-between text-sm mb-1">
+                            <span class="text-gray-500">المسافة:</span>
+                            <span class="font-bold text-brand-black">12.5 كم</span>
+                        </div>
+                        <div class="border-t border-gray-200 my-2"></div>
+                        <div class="flex justify-between">
+                            <span class="font-bold">السعر المقترح:</span>
+                            <span class="text-xl font-black text-brand-yellowDark">2,500 دج</span>
+                        </div>
+                    </div>
+                    
+                    <div class="grid grid-cols-2 gap-3">
+                        <button onclick="rejectRequest()" class="bg-gray-200 text-gray-700 font-bold py-3 rounded-xl hover:bg-gray-300 transition">
+                            <i class="fa-solid fa-xmark ml-1"></i> رفض
+                        </button>
+                        <button onclick="acceptRequest()" class="bg-brand-green text-white font-bold py-3 rounded-xl hover:bg-emerald-600 transition">
+                            <i class="fa-solid fa-check ml-1"></i> قبول
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== واجهة الورشات المتخصصة ==================== -->
+    <div id="workshops-view" class="hide fade-in">
+        <div class="relative" style="height: calc(100vh - 64px);">
+            <div id="workshop-map" class="absolute inset-0"></div>
+            
+            <div class="absolute top-4 right-4 left-4 z-10 max-w-4xl mx-auto">
+                <div class="bg-white rounded-2xl shadow-xl p-4">
+                    <h3 class="font-bold text-brand-black mb-3">
+                        <i class="fa-solid fa-wrench text-brand-yellow ml-2"></i>
+                        الورشات المتخصصة القريبة منك
+                    </h3>
+                    
+                    <!-- فلاتر -->
+                    <div class="grid grid-cols-4 gap-2 mb-4">
+                        <button onclick="filterWorkshops('all')" class="workshop-filter-btn bg-brand-yellow text-brand-black p-2 rounded-lg font-bold text-xs">
+                            الكل
+                        </button>
+                        <button onclick="filterWorkshops('mechanic')" class="workshop-filter-btn bg-gray-100 text-gray-700 p-2 rounded-lg font-bold text-xs">
+                            <i class="fa-solid fa-wrench ml-1"></i> ميكانيك
+                        </button>
+                        <button onclick="filterWorkshops('electric')" class="workshop-filter-btn bg-gray-100 text-gray-700 p-2 rounded-lg font-bold text-xs">
+                            <i class="fa-solid fa-bolt ml-1"></i> كهربائي
+                        </button>
+                        <button onclick="filterWorkshops('tire')" class="workshop-filter-btn bg-gray-100 text-gray-700 p-2 rounded-lg font-bold text-xs">
+                            <i class="fa-solid fa-circle-dot ml-1"></i> إطارات
+                        </button>
+                    </div>
+                    
+                    <!-- قائمة الورشات -->
+                    <div id="workshops-list" class="space-y-3 max-h-96 overflow-y-auto">
+                        <!-- ورشة 1 -->
+                        <div class="workshop-card bg-gray-50 rounded-xl p-4 border-r-4 border-blue-500">
+                            <div class="flex items-start gap-3 mb-3">
+                                <div class="w-14 h-14 bg-blue-500 rounded-full flex items-center justify-center text-white text-xl">
+                                    <i class="fa-solid fa-wrench"></i>
+                                </div>
+                                <div class="flex-1">
+                                    <h4 class="font-bold text-brand-black">ورشة الأمل للميكانيك</h4>
+                                    <p class="text-xs text-gray-500">ميكانيك عام • حسين داي، الجزائر</p>
+                                    <div class="flex items-center gap-1 mt-1">
+                                        <span class="text-brand-yellow text-sm">★★★★★</span>
+                                        <span class="text-xs text-gray-500">(4.8 - 156 تقييم)</span>
+                                    </div>
+                                </div>
+                                <div class="text-left">
+                                    <p class="text-lg font-black text-brand-green">0.8</p>
+                                    <p class="text-xs text-gray-500">كم</p>
+                                </div>
+                            </div>
+                            
+                            <div class="flex gap-2 mb-3">
+                                <span class="bg-blue-100 text-blue-700 text-xs px-2 py-1 rounded-full">
+                                    <i class="fa-solid fa-shop ml-1"></i> خدمة في الورشة
+                                </span>
+                                <span class="bg-green-100 text-green-700 text-xs px-2 py-1 rounded-full">
+                                    <i class="fa-solid fa-truck ml-1"></i> خدمة متنقلة
+                                </span>
+                            </div>
+                            
+                            <div class="grid grid-cols-2 gap-2">
+                                <button onclick="selectWorkshopService('ورشة الأمل', 'shop')" class="bg-blue-500 text-white p-2 rounded-lg font-bold text-xs hover:bg-blue-600 transition">
+                                    <i class="fa-solid fa-shop ml-1"></i> اذهب للورشة
+                                </button>
+                                <button onclick="selectWorkshopService('ورشة الأمل', 'mobile')" class="bg-green-500 text-white p-2 rounded-lg font-bold text-xs hover:bg-green-600 transition">
+                                    <i class="fa-solid fa-truck ml-1"></i> اطلب خدمة متنقلة
+                                </button>
+                            </div>
+                            
+                            <button onclick="openChat('ورشة الأمل للميكانيك')" class="w-full mt-2 bg-gray-200 text-gray-700 p-2 rounded-lg font-bold text-xs hover:bg-gray-300 transition">
+                                <i class="fa-solid fa-comment ml-1"></i> دردشة مع الورشة
+                            </button>
+                        </div>
+                        
+                        <!-- ورشة 2 -->
+                        <div class="workshop-card bg-gray-50 rounded-xl p-4 border-r-4 border-purple-500">
+                            <div class="flex items-start gap-3 mb-3">
+                                <div class="w-14 h-14 bg-purple-500 rounded-full flex items-center justify-center text-white text-xl">
+                                    <i class="fa-solid fa-bolt"></i>
+                                </div>
+                                <div class="flex-1">
+                                    <h4 class="font-bold text-brand-black">كهرباء السيارات الحديثة</h4>
+                                    <p class="text-xs text-gray-500">كهربائي سيارات • باب الزوار، الجزائر</p>
+                                    <div class="flex items-center gap-1 mt-1">
+                                        <span class="text-brand-yellow text-sm">★★★★★</span>
+                                        <span class="text-xs text-gray-500">(4.9 - 203 تقييم)</span>
+                                    </div>
+                                </div>
+                                <div class="text-left">
+                                    <p class="text-lg font-black text-purple-600">1.5</p>
+                                    <p class="text-xs text-gray-500">كم</p>
+                                </div>
+                            </div>
+                            
+                            <div class="flex gap-2 mb-3">
+                                <span class="bg-purple-100 text-purple-700 text-xs px-2 py-1 rounded-full">
+                                    <i class="fa-solid fa-shop ml-1"></i> خدمة في الورشة
+                                </span>
+                                <span class="bg-green-100 text-green-700 text-xs px-2 py-1 rounded-full">
+                                    <i class="fa-solid fa-truck ml-1"></i> خدمة متنقلة
+                                </span>
+                            </div>
+                            
+                            <div class="grid grid-cols-2 gap-2">
+                                <button onclick="selectWorkshopService('كهرباء السيارات الحديثة', 'shop')" class="bg-purple-500 text-white p-2 rounded-lg font-bold text-xs hover:bg-purple-600 transition">
+                                    <i class="fa-solid fa-shop ml-1"></i> اذهب للورشة
+                                </button>
+                                <button onclick="selectWorkshopService('كهرباء السيارات الحديثة', 'mobile')" class="bg-green-500 text-white p-2 rounded-lg font-bold text-xs hover:bg-green-600 transition">
+                                    <i class="fa-solid fa-truck ml-1"></i> اطلب خدمة متنقلة
+                                </button>
+                            </div>
+                            
+                            <button onclick="openChat('كهرباء السيارات الحديثة')" class="w-full mt-2 bg-gray-200 text-gray-700 p-2 rounded-lg font-bold text-xs hover:bg-gray-300 transition">
+                                <i class="fa-solid fa-comment ml-1"></i> دردشة مع الورشة
+                            </button>
+                        </div>
+                        
+                        <!-- ورشة 3 -->
+                        <div class="workshop-card bg-gray-50 rounded-xl p-4 border-r-4 border-gray-700">
+                            <div class="flex items-start gap-3 mb-3">
+                                <div class="w-14 h-14 bg-gray-700 rounded-full flex items-center justify-center text-white text-xl">
+                                    <i class="fa-solid fa-circle-dot"></i>
+                                </div>
+                                <div class="flex-1">
+                                    <h4 class="font-bold text-brand-black">مصلح العجلات السريع</h4>
+                                    <p class="text-xs text-gray-500">إطارات وتوازن • القبة، الجزائر</p>
+                                    <div class="flex items-center gap-1 mt-1">
+                                        <span class="text-brand-yellow text-sm">★★★★☆</span>
+                                        <span class="text-xs text-gray-500">(4.5 - 89 تقييم)</span>
+                                    </div>
+                                </div>
+                                <div class="text-left">
+                                    <p class="text-lg font-black text-gray-700">2.3</p>
+                                    <p class="text-xs text-gray-500">كم</p>
+                                </div>
+                            </div>
+                            
+                            <div class="flex gap-2 mb-3">
+                                <span class="bg-gray-100 text-gray-700 text-xs px-2 py-1 rounded-full">
+                                    <i class="fa-solid fa-shop ml-1"></i> خدمة في الورشة
+                                </span>
+                                <span class="bg-green-100 text-green-700 text-xs px-2 py-1 rounded-full">
+                                    <i class="fa-solid fa-truck ml-1"></i> خدمة متنقلة
+                                </span>
+                            </div>
+                            
+                            <div class="grid grid-cols-2 gap-2">
+                                <button onclick="selectWorkshopService('مصلح العجلات السريع', 'shop')" class="bg-gray-700 text-white p-2 rounded-lg font-bold text-xs hover:bg-gray-800 transition">
+                                    <i class="fa-solid fa-shop ml-1"></i> اذهب للورشة
+                                </button>
+                                <button onclick="selectWorkshopService('مصلح العجلات السريع', 'mobile')" class="bg-green-500 text-white p-2 rounded-lg font-bold text-xs hover:bg-green-600 transition">
+                                    <i class="fa-solid fa-truck ml-1"></i> اطلب خدمة متنقلة
+                                </button>
+                            </div>
+                            
+                            <button onclick="openChat('مصلح العجلات السريع')" class="w-full mt-2 bg-gray-200 text-gray-700 p-2 rounded-lg font-bold text-xs hover:bg-gray-300 transition">
+                                <i class="fa-solid fa-comment ml-1"></i> دردشة مع الورشة
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== نافذة التفاوض ==================== -->
+    <div id="negotiation-modal" class="hide fixed inset-0 bg-black bg-opacity-70 z-50 flex items-end md:items-center justify-center p-0 md:p-4 backdrop-blur-sm">
+        <div class="bg-white rounded-t-3xl md:rounded-3xl shadow-2xl w-full max-w-md overflow-hidden fade-in max-h-[90vh] overflow-y-auto">
+            <div class="bg-gradient-to-r from-brand-black to-gray-900 p-5 text-white relative">
+                <button onclick="closeNegotiation()" class="absolute top-4 left-4 hover:bg-white/20 p-2 rounded-full transition">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+                <div class="flex items-center gap-3">
+                    <div class="w-14 h-14 bg-brand-yellow rounded-full flex items-center justify-center text-xl font-black text-brand-black">
+                        م.ع
+                    </div>
+                    <div>
+                        <p class="text-xs text-gray-400">تفاوض مع</p>
+                        <h3 id="neg-driver-name" class="font-bold text-lg">محمد العربي</h3>
+                        <div class="flex items-center gap-1 mt-1">
+                            <span class="text-brand-yellow text-sm">★★★★★</span>
+                            <span class="text-xs text-gray-400">4.9</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="p-5">
+                <div class="bg-brand-yellow/10 border-2 border-brand-yellow rounded-2xl p-4 mb-4 text-center">
+                    <p class="text-sm text-gray-600 mb-1">السعر المقترح من النظام</p>
+                    <p id="neg-proposed-price" class="text-4xl font-black text-brand-yellowDark">2,500 <span class="text-lg">دج</span></p>
+                </div>
+                
+                <div class="mb-4">
+                    <label class="block text-sm font-bold text-brand-black mb-2">
+                        <i class="fa-solid fa-hand-holding-dollar text-brand-yellow ml-1"></i>
+                        اعرض سعرك (اختياري)
+                    </label>
+                    <div class="relative">
+                        <input type="number" id="offer-price" placeholder="مثال: 2200" class="w-full p-4 pr-16 border-2 border-gray-200 rounded-xl focus:border-brand-yellow outline-none text-xl font-bold">
+                        <span class="absolute left-4 top-1/2 -translate-y-1/2 text-gray-500 font-bold">دج</span>
+                    </div>
+                </div>
+                
+                <div class="mb-4">
+                    <label class="block text-sm font-bold text-brand-black mb-2">
+                        <i class="fa-solid fa-comment text-brand-yellow ml-1"></i>
+                        رسالة للسائق (اختياري)
+                    </label>
+                    <textarea rows="2" placeholder="مثال: سيارتي في مكان آمن..." class="w-full p-3 border-2 border-gray-200 rounded-xl focus:border-brand-yellow outline-none text-sm"></textarea>
+                </div>
+                
+                <button onclick="sendOffer()" class="w-full bg-gradient-to-r from-brand-yellow to-brand-yellowDark text-brand-black font-black py-4 rounded-xl hover:opacity-90 transition shadow-lg text-lg">
+                    <i class="fa-solid fa-paper-plane ml-2"></i>
+                    إرسال العرض
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== نافذة الدردشة ==================== -->
+    <div id="chat-modal" class="hide fixed inset-0 bg-black bg-opacity-70 z-50 flex items-end md:items-center justify-center p-0 md:p-4 backdrop-blur-sm">
+        <div class="bg-white rounded-t-3xl md:rounded-3xl shadow-2xl w-full max-w-md overflow-hidden fade-in h-[80vh] flex flex-col">
+            <div class="bg-gradient-to-r from-brand-black to-gray-900 p-4 text-white flex items-center gap-3">
+                <button onclick="closeChat()" class="hover:bg-white/20 p-2 rounded-full transition">
+                    <i class="fa-solid fa-arrow-right"></i>
+                </button>
+                <div class="w-10 h-10 bg-brand-yellow rounded-full flex items-center justify-center text-brand-black font-bold">
+                    <i class="fa-solid fa-wrench"></i>
+                </div>
+                <div class="flex-1">
+                    <h3 id="chat-name" class="font-bold">اسم الورشة/السائق</h3>
+                    <p class="text-xs text-green-400"><i class="fa-solid fa-circle text-[8px]"></i> متصل الآن</p>
+                </div>
+                <button class="hover:bg-white/20 p-2 rounded-full transition">
+                    <i class="fa-solid fa-phone"></i>
+                </button>
+            </div>
+            
+            <div id="chat-messages" class="flex-1 overflow-y-auto p-4 bg-gray-50 space-y-3">
+                <div class="chat-message flex gap-2">
+                    <div class="w-8 h-8 bg-brand-yellow rounded-full flex items-center justify-center text-brand-black text-xs font-bold flex-shrink-0">
+                        <i class="fa-solid fa-wrench"></i>
+                    </div>
+                    <div class="bg-white rounded-2xl rounded-tr-none p-3 max-w-[70%] shadow-sm">
+                        <p class="text-sm text-gray-800">مرحباً! كيف يمكنني مساعدتك اليوم؟</p>
+                        <p class="text-xs text-gray-400 mt-1">الآن</p>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="bg-white border-t border-gray-200 p-3">
+                <div class="flex gap-2">
+                    <button class="text-gray-400 hover:text-brand-yellow p-2">
+                        <i class="fa-solid fa-paperclip text-xl"></i>
+                    </button>
+                    <input type="text" id="chat-input" placeholder="اكتب رسالتك..." class="flex-1 bg-gray-100 rounded-full px-4 py-2 outline-none focus:ring-2 focus:ring-brand-yellow" onkeypress="if(event.key==='Enter') sendMessage()">
+                    <button onclick="sendMessage()" class="bg-brand-yellow text-brand-black w-10 h-10 rounded-full flex items-center justify-center hover:bg-brand-yellowDark transition">
+                        <i class="fa-solid fa-paper-plane"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== Footer مع أرقام الطوارئ ==================== -->
+    <footer class="bg-brand-black text-gray-300 py-8 mt-auto">
+        <div class="max-w-7xl mx-auto px-4">
+            <div class="bg-white/5 border border-white/10 rounded-2xl p-6 mb-6">
+                <h4 class="text-white font-bold mb-4 text-center">
+                    <i class="fa-solid fa-triangle-exclamation text-brand-yellow ml-2"></i>
+                    أرقام الطوارئ الرسمية
+                </h4>
+                <div class="grid grid-cols-2 md:grid-cols-4 gap-4 text-center">
+                    <div class="bg-white/5 rounded-xl p-3 hover:bg-white/10 transition cursor-pointer">
+                        <p class="text-brand-yellow font-black text-2xl">1548</p>
+                        <p class="text-xs text-gray-400 mt-1">الحماية المدنية</p>
+                        <a href="tel:1548" class="text-xs text-brand-yellow hover:underline">اتصل الآن</a>
+                    </div>
+                    <div class="bg-white/5 rounded-xl p-3 hover:bg-white/10 transition cursor-pointer">
+                        <p class="text-brand-yellow font-black text-2xl">1054</p>
+                        <p class="text-xs text-gray-400 mt-1">الدرك الوطني</p>
+                        <a href="tel:1054" class="text-xs text-brand-yellow hover:underline">اتصل الآن</a>
+                    </div>
+                    <div class="bg-white/5 rounded-xl p-3 hover:bg-white/10 transition cursor-pointer">
+                        <p class="text-brand-yellow font-black text-2xl">17</p>
+                        <p class="text-xs text-gray-400 mt-1">الشرطة / الأمن</p>
+                        <a href="tel:17" class="text-xs text-brand-yellow hover:underline">اتصل الآن</a>
+                    </div>
+                    <div class="bg-white/5 rounded-xl p-3 hover:bg-white/10 transition cursor-pointer">
+                        <p class="text-brand-yellow font-black text-2xl">14</p>
+                        <p class="text-xs text-gray-400 mt-1">الإسعاف / SAMU</p>
+                        <a href="tel:14" class="text-xs text-brand-yellow hover:underline">اتصل الآن</a>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="text-center text-sm text-gray-500">
+                <p>© 2026 ديبانور DZ - جميع الحقوق محفوظة. صنع بـ ❤️ في الجزائر 🇩🇿</p>
+            </div>
+        </div>
+    </footer>
+
+    <!-- ==================== JavaScript ==================== -->
+    <script>
+        // ============ المتغيرات العامة ============
+        let userPosition = null;
+        let driverPosition = null;
+        let customerMap = null;
+        let driverMap = null;
+        let workshopMap = null;
+        let trackingMap = null;
+        let userMarker = null;
+        let driverMarker = null;
+        
+        const defaultPosition = [36.7538, 3.0588];
+        
+        // ============ تهيئة الخرائط ============
+        function initMaps() {
+            customerMap = L.map('map').setView(defaultPosition, 13);
+            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                attribution: '© OpenStreetMap'
+            }).addTo(customerMap);
+            
+            driverMap = L.map('driver-map').setView(defaultPosition, 14);
+            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                attribution: '© OpenStreetMap'
+            }).addTo(driverMap);
+            
+            workshopMap = L.map('workshop-map').setView(defaultPosition, 13);
+            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                attribution: '© OpenStreetMap'
+            }).addTo(workshopMap);
+            
+            addWorkshopsToMap();
+            getUserLocation();
+        }
+        
+        // ============ GPS حقيقي للزبون ============
+        function getUserLocation() {
+            const locationText = document.getElementById('user-location-text');
+            const locationDetail = document.getElementById('user-location-detail');
+            
+            locationText.textContent = 'جاري تحديد موقعك...';
+            
+            if (!navigator.geolocation) {
+                locationText.textContent = 'GPS غير مدعوم في متصفحك';
+                useDefaultLocation();
+                return;
+            }
+            
+            navigator.geolocation.getCurrentPosition(
+                (position) => {
+                    userPosition = [position.coords.latitude, position.coords.longitude];
+                    console.log('موقع الزبون:', userPosition);
+                    
+                    customerMap.setView(userPosition, 15);
+                    
+                    if (userMarker) {
+                        userMarker.setLatLng(userPosition);
+                    } else {
+                        userMarker = L.marker(userPosition, { icon: createCustomIcon('customer') })
+                            .addTo(customerMap)
+                            .bindPopup('<b>موقعك الحالي</b>')
+                            .openPopup();
+                    }
+                    
+                    reverseGeocode(userPosition, (address) => {
+                        locationText.textContent = address;
+                        if (locationDetail) locationDetail.textContent = address;
+                    });
+                    
+                    addFakeDriversAround(userPosition);
+                },
+                (error) => {
+                    console.error('خطأ GPS:', error);
+                    let errorMsg = 'تعذر تحديد موقعك';
+                    
+                    switch(error.code) {
+                        case error.PERMISSION_DENIED:
+                            errorMsg = 'يرجى السماح بالوصول إلى موقعك';
+                            break;
+                        case error.POSITION_UNAVAILABLE:
+                            errorMsg = 'موقعك غير متاح';
+                            break;
+                        case error.TIMEOUT:
+                            errorMsg = 'انتهت مهلة تحديد الموقع';
+                            break;
+                    }
+                    
+                    locationText.textContent = errorMsg;
+                    useDefaultLocation();
+                },
+                {
+                    enableHighAccuracy: true,
+                    timeout: 10000,
+                    maximumAge: 0
+                }
+            );
+        }
+        
+        // ============ GPS حقيقي للسائق ============
+        function getDriverLocation() {
+            const locationText = document.getElementById('driver-location-text');
+            locationText.textContent = 'جاري تحديد موقعك...';
+            
+            if (!navigator.geolocation) {
+                locationText.textContent = 'GPS غير مدعوم';
+                return;
+            }
+            
+            navigator.geolocation.getCurrentPosition(
+                (position) => {
+                    driverPosition = [position.coords.latitude, position.coords.longitude];
+                    console.log('موقع السائق:', driverPosition);
+                    
+                    driverMap.setView(driverPosition, 15);
+                    
+                    if (driverMarker) {
+                        driverMarker.setLatLng(driverPosition);
+                    } else {
+                        driverMarker = L.marker(driverPosition, { icon: createCustomIcon('driver') })
+                            .addTo(driverMap)
+                            .bindPopup('<b>موقعك الحالي (السائق)</b>')
+                            .openPopup();
+                    }
+                    
+                    reverseGeocode(driverPosition, (address) => {
+                        locationText.textContent = address;
+                    });
+                    
+                    startDriverLocationTracking();
+                },
+                (error) => {
+                    locationText.textContent = 'تعذر تحديد موقعك';
+                    console.error('خطأ GPS:', error);
+                },
+                {
+                    enableHighAccuracy: true,
+                    timeout: 10000,
+                    maximumAge: 0
+                }
+            );
+        }
+        
+        let driverTrackingInterval;
+        function startDriverLocationTracking() {
+            if (driverTrackingInterval) clearInterval(driverTrackingInterval);
+            
+            driverTrackingInterval = setInterval(() => {
+                navigator.geolocation.getCurrentPosition(
+                    (position) => {
+                        driverPosition = [position.coords.latitude, position.coords.longitude];
+                        if (driverMarker) {
+                            driverMarker.setLatLng(driverPosition);
+                        }
+                    },
+                    (error) => {
+                        console.error('خطأ في تتبع الموقع:', error);
+                    },
+                    {
+                        enableHighAccuracy: true,
+                        timeout: 5000,
+                        maximumAge: 1000
+                    }
+                );
+            }, 10000);
+        }
+        
+        function useDefaultLocation() {
+            userPosition = defaultPosition;
+            customerMap.setView(userPosition, 13);
+            
+            if (userMarker) {
+                userMarker.setLatLng(userPosition);
+            } else {
+                userMarker = L.marker(userPosition, { icon: createCustomIcon('customer') })
+                    .addTo(customerMap)
+                    .bindPopup('<b>الموقع الافتراضي (الجزائر العاصمة)</b>')
+                    .openPopup();
+            }
+            
+            document.getElementById('user-location-text').textContent = 'الجزائر العاصمة (افتراضي)';
+            addFakeDriversAround(userPosition);
+        }
+        
+        function reverseGeocode(coords, callback) {
+            fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${coords[0]}&lon=${coords[1]}&accept-language=ar`)
+                .then(response => response.json())
+                .then(data => {
+                    const address = data.display_name || 'موقع غير معروف';
+                    callback(address.substring(0, 50) + '...');
+                })
+                .catch(error => {
+                    console.error('خطأ في Geocoding:', error);
+                    callback('الجزائر');
+                });
+        }
+        
+        function addFakeDriversAround(center) {
+            const fakeDrivers = [
+                { offset: [0.005, 0.005], name: 'محمد العربي', rating: 4.9, distance: 1.2 },
+                { offset: [-0.008, -0.003], name: 'عمر كريم', rating: 4.7, distance: 2.8 },
+                { offset: [0.012, 0.015], name: 'ياسين سليماني', rating: 4.5, distance: 4.5 },
+                { offset: [-0.010, -0.008], name: 'كريم بوعلام', rating: 4.8, distance: 3.2 },
+                { offset: [0.007, -0.006], name: 'سمير مراد', rating: 4.6, distance: 2.1 }
+            ];
+            
+            fakeDrivers.forEach(driver => {
+                const pos = [center[0] + driver.offset[0], center[1] + driver.offset[1]];
+                L.marker(pos, { icon: createCustomIcon('driver') })
+                    .addTo(customerMap)
+                    .bindPopup(`
+                        <div class="text-center p-2">
+                            <p class="font-bold">${driver.name}</p>
+                            <p class="text-xs text-gray-500">★★★★★ ${driver.rating}</p>
+                            <p class="text-xs text-brand-green font-bold">${driver.distance} كم</p>
+                        </div>
+                    `);
+            });
+        }
+        
+        function addWorkshopsToMap() {
+            const workshops = [
+                { pos: [36.7600, 3.0650], name: 'ورشة الأمل للميكانيك', type: 'mechanic' },
+                { pos: [36.7450, 3.0500], name: 'كهرباء السيارات الحديثة', type: 'electric' },
+                { pos: [36.7700, 3.0800], name: 'مصلح العجلات السريع', type: 'tire' }
+            ];
+            
+            workshops.forEach(workshop => {
+                L.marker(workshop.pos, { icon: createCustomIcon('workshop') })
+                    .addTo(workshopMap)
+                    .bindPopup(`
+                        <div class="text-center p-2">
+                            <p class="font-bold">${workshop.name}</p>
+                            <p class="text-xs text-gray-500">خدمة في الورشة + متنقلة</p>
+                        </div>
+                    `);
+            });
+        }
+        
+        function createCustomIcon(type) {
+            const colors = {
+                driver: { bg: '#FFC107', icon: 'fa-truck-pickup', color: '#1a1a1a' },
+                customer: { bg: '#DC2626', icon: 'fa-user', color: 'white' },
+                destination: { bg: '#10B981', icon: 'fa-flag-checkered', color: 'white' },
+                workshop: { bg: '#3B82F6', icon: 'fa-wrench', color: 'white' }
+            };
+            const config = colors[type];
+            
+            return L.divIcon({
+                className: 'custom-marker',
+                html: `
+                    <div class="marker-pin ${type}" style="background: ${config.bg}">
+                        <i class="fa-solid ${config.icon}" style="color: ${config.color}"></i>
+                    </div>
+                `,
+                iconSize: [40, 40],
+                iconAnchor: [20, 40]
+            });
+        }
+        
+        function switchView(view) {
+            const views = ['customer', 'driver', 'workshops'];
+            const buttons = {
+                customer: document.getElementById('btn-customer'),
+                driver: document.getElementById('btn-driver'),
+                workshops: document.getElementById('btn-workshops')
+            };
+            
+            views.forEach(v => {
+                document.getElementById(`${v}-view`).classList.add('hide');
+                buttons[v].classList.remove('bg-brand-yellow', 'text-brand-black');
+                buttons[v].classList.add('text-white');
+            });
+            
+            document.getElementById(`${view}-view`).classList.remove('hide');
+            buttons[view].classList.add('bg-brand-yellow', 'text-brand-black');
+            buttons[view].classList.remove('text-white');
+            
+            setTimeout(() => {
+                if (view === 'customer') customerMap.invalidateSize();
+                else if (view === 'driver') {
+                    driverMap.invalidateSize();
+                    getDriverLocation();
+                }
+                else if (view === 'workshops') workshopMap.invalidateSize();
+            }, 100);
+        }
+        
+        function showDestinationScreen() {
+            document.getElementById('customer-screen-destination').classList.remove('hide');
+            const locationDetail = document.getElementById('user-location-detail');
+            if (locationDetail) {
+                locationDetail.textContent = document.getElementById('user-location-text').textContent;
+            }
+        }
+        
+        function hideDestinationScreen() {
+            document.getElementById('customer-screen-destination').classList.add('hide');
+        }
+        
+        function showDriversList() {
+            document.getElementById('customer-screen-drivers').classList.remove('hide');
+        }
+        
+        function hideDriversList() {
+            document.getElementById('customer-screen-drivers').classList.add('hide');
+        }
+        
+        function showTrackingScreen() {
+            document.getElementById('customer-screen-tracking').classList.remove('hide');
+            
+            setTimeout(() => {
+                if (trackingMap) trackingMap.remove();
+                
+                trackingMap = L.map('tracking-map').setView(userPosition || defaultPosition, 14);
+                L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                    attribution: '© OpenStreetMap'
+                }).addTo(trackingMap);
+                
+                const customerPos = userPosition || defaultPosition;
+                L.marker(customerPos, { icon: createCustomIcon('customer') })
+                    .addTo(trackingMap)
+                    .bindPopup('<b>موقعك</b>');
+                
+                const driverStartPos = [customerPos[0] + 0.01, customerPos[1] + 0.01];
+                const driverMarkerTrack = L.marker(driverStartPos, { icon: createCustomIcon('driver') })
+                    .addTo(trackingMap)
+                    .bindPopup('<b>محمد العربي</b>');
+                
+                const destinationPos = [customerPos[0] - 0.005, customerPos[1] + 0.015];
+                L.marker(destinationPos, { icon: createCustomIcon('destination') })
+                    .addTo(trackingMap)
+                    .bindPopup('<b>الوجهة: ورشة باب الزوار</b>');
+                
+                const routeLine = L.polyline([driverStartPos, customerPos, destinationPos], {
+                    color: '#FFC107',
+                    weight: 4,
+                    dashArray: '10, 10'
+                }).addTo(trackingMap);
+                
+                simulateDriverMovement(driverMarkerTrack, driverStartPos, customerPos);
+                trackingMap.fitBounds(routeLine.getBounds(), { padding: [50, 50] });
+            }, 100);
+        }
+        
+        function hideTrackingScreen() {
+            document.getElementById('customer-screen-tracking').classList.add('hide');
+            if (trackingMap) {
+                trackingMap.remove();
+                trackingMap = null;
+            }
+        }
+        
+        function selectServiceType(element, type) {
+            document.querySelectorAll('.service-type-btn').forEach(btn => {
+                btn.classList.remove('bg-brand-yellow', 'text-brand-black', 'border-brand-yellow');
+                btn.classList.add('bg-white', 'text-gray-700', 'border-gray-200');
+            });
+            element.classList.remove('bg-white', 'text-gray-700', 'border-gray-200');
+            element.classList.add('bg-brand-yellow', 'text-brand-black', 'border-brand-yellow');
+        }
+        
+        function openNegotiation(driverName, price) {
+            document.getElementById('neg-driver-name').textContent = driverName;
+            document.getElementById('neg-proposed-price').innerHTML = `${price.toLocaleString('fr-FR')} <span class="text-lg">دج</span>`;
+            document.getElementById('negotiation-modal').classList.remove('hide');
+        }
+        
+        function closeNegotiation() {
+            document.getElementById('negotiation-modal').classList.add('hide');
+        }
+        
+        function sendOffer() {
+            const btn = event.target;
+            const originalText = btn.innerHTML;
+            btn.innerHTML = '<i class="fa-solid fa-circle-notch fa-spin ml-2"></i> جاري الإرسال...';
+            btn.disabled = true;
+            
+            setTimeout(() => {
+                alert('✅ تم إرسال عرضك بنجاح!');
+                closeNegotiation();
+                btn.innerHTML = originalText;
+                btn.disabled = false;
+                document.getElementById('offer-price').value = '';
+                
+                document.getElementById('customer-screen-drivers').classList.add('hide');
+                showTrackingScreen();
+            }, 1500);
+        }
+        
+        function toggleAvailability() {
+            const toggle = document.getElementById('availability-toggle');
+            const statusText = document.getElementById('status-text');
+            
+            if (toggle.checked) {
+                statusText.innerHTML = '<i class="fa-solid fa-circle-check"></i> متاح';
+                statusText.classList.remove('text-brand-red');
+                statusText.classList.add('text-brand-green');
+            } else {
+                statusText.innerHTML = '<i class="fa-solid fa-ban"></i> مشغول';
+                statusText.classList.remove('text-brand-green');
+                statusText.classList.add('text-brand-red');
+            }
+        }
+        
+        let countdownInterval;
+        function startCountdown() {
+            let seconds = 60;
+            const countdownEl = document.getElementById('countdown');
+            countdownInterval = setInterval(() => {
+                seconds--;
+                countdownEl.textContent = seconds;
+                if (seconds <= 0) {
+                    clearInterval(countdownInterval);
+                    document.getElementById('new-request-popup').classList.add('hide');
+                }
+            }, 1000);
+        }
+        
+        function acceptRequest() {
+            clearInterval(countdownInterval);
+            document.getElementById('new-request-popup').classList.add('hide');
+            alert('✅ تم قبول الطلب!');
+        }
+        
+        function rejectRequest() {
+            clearInterval(countdownInterval);
+            document.getElementById('new-request-popup').classList.add('hide');
+            alert('❌ تم رفض الطلب.');
+        }
+        
+        function filterWorkshops(type) {
+            document.querySelectorAll('.workshop-filter-btn').forEach(btn => {
+                btn.classList.remove('bg-brand-yellow', 'text-brand-black');
+                btn.classList.add('bg-gray-100', 'text-gray-700');
+            });
+            event.target.classList.remove('bg-gray-100', 'text-gray-700');
+            event.target.classList.add('bg-brand-yellow', 'text-brand-black');
+            
+            const cards = document.querySelectorAll('.workshop-card');
+            cards.forEach(card => {
+                if (type === 'all') {
+                    card.classList.remove('hide');
+                } else {
+                    const borderColor = card.classList.contains('border-blue-500') ? 'mechanic' :
+                                       card.classList.contains('border-purple-500') ? 'electric' : 'tire';
+                    if (borderColor === type) {
+                        card.classList.remove('hide');
+                    } else {
+                        card.classList.add('hide');
+                    }
+                }
+            });
+        }
+        
+        function selectWorkshopService(workshopName, serviceType) {
+            const serviceText = serviceType === 'shop' ? 'الذهاب إلى الورشة' : 'طلب خدمة متنقلة';
+            alert(`✅ تم اختيار: ${serviceText}\n\nالورشة: ${workshopName}\n\nسيتم توجيهك للخطوة التالية.`);
+        }
+        
+        function openChat(name) {
+            document.getElementById('chat-name').textContent = name;
+            document.getElementById('chat-modal').classList.remove('hide');
+            document.body.style.overflow = 'hidden';
+        }
+        
+        function closeChat() {
+            document.getElementById('chat-modal').classList.add('hide');
+            document.body.style.overflow = 'auto';
+        }
+        
+        function sendMessage() {
+            const input = document.getElementById('chat-input');
+            const message = input.value.trim();
+            
+            if (!message) return;
+            
+            const messagesContainer = document.getElementById('chat-messages');
+            
+            const userMsg = document.createElement('div');
+            userMsg.className = 'chat-message flex gap-2 justify-end';
+            userMsg.innerHTML = `
+                <div class="bg-brand-yellow rounded-2xl rounded-tl-none p-3 max-w-[70%] shadow-sm">
+                    <p class="text-sm text-gray-800">${message}</p>
+                    <p class="text-xs text-gray-500 mt-1">الآن</p>
+                </div>
+                <div class="w-8 h-8 bg-brand-red rounded-full flex items-center justify-center text-white text-xs font-bold flex-shrink-0">
+                    أنا
+                </div>
+            `;
+            messagesContainer.appendChild(userMsg);
+            
+            input.value = '';
+            messagesContainer.scrollTop = messagesContainer.scrollHeight;
+            
+            setTimeout(() => {
+                const replyMsg = document.createElement('div');
+                replyMsg.className = 'chat-message flex gap-2';
+                replyMsg.innerHTML = `
+                    <div class="w-8 h-8 bg-brand-yellow rounded-full flex items-center justify-center text-brand-black text-xs font-bold flex-shrink-0">
+                        <i class="fa-solid fa-wrench"></i>
+                    </div>
+                    <div class="bg-white rounded-2xl rounded-tr-none p-3 max-w-[70%] shadow-sm">
+                        <p class="text-sm text-gray-800">شكراً لتواصلك! سأكون في خدمتك قريباً.</p>
+                        <p class="text-xs text-gray-400 mt-1">الآن</p>
+                    </div>
+                `;
+                messagesContainer.appendChild(replyMsg);
+                messagesContainer.scrollTop = messagesContainer.scrollHeight;
+            }, 1000);
+        }
+        
+        function simulateDriverMovement(marker, startPos, endPos) {
+            let progress = 0;
+            const progressBar = document.getElementById('progress-bar');
+            const etaEl = document.getElementById('eta-minutes');
+            
+            const interval = setInterval(() => {
+                progress += 2;
+                
+                const newLat = startPos[0] + (endPos[0] - startPos[0]) * (progress / 100);
+                const newLng = startPos[1] + (endPos[1] - startPos[1]) * (progress / 100);
+                marker.setLatLng([newLat, newLng]);
+                
+                progressBar.style.width = progress + '%';
+                
+                const remainingMinutes = Math.max(1, Math.round(5 * (1 - progress / 100)));
+                etaEl.textContent = remainingMinutes;
+                
+                if (progress >= 100) {
+                    clearInterval(interval);
+                    setTimeout(() => {
+                        alert('✅ وصل السائق إلى موقعك!');
+                    }, 500);
+                }
+            }, 500);
+        }
+        
+        function confirmArrival() {
+            alert('✅ تم تأكيد وصول السائق!');
+        }
+        
+        document.getElementById('negotiation-modal').addEventListener('click', function(e) {
+            if (e.target === this) closeNegotiation();
+        });
+        
+        document.getElementById('chat-modal').addEventListener('click', function(e) {
+            if (e.target === this) closeChat();
+        });
+        
+        document.addEventListener('keydown', function(e) {
+            if (e.key === "Escape") {
+                closeNegotiation();
+                closeChat();
+            }
+        });
+        
+        // تهيئة عند تحميل الصفحة
+        window.addEventListener('load', initMaps);
+    </script>
+</body>
+</html>
