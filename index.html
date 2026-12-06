@@ -789,3 +789,494 @@
   </script>
 </body>
 </html>
+
+
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ديبانور DZ | DépannageDZ.dz — المحفظة الإلكترونية وتسوية العمولات</title>
+  <style>
+    :root {
+      --bg: #eef2f6;
+      --surface: #ffffff;
+      --surface-soft: #f8fafc;
+      --ink: #0f172a;
+      --muted: #475569;
+      --teal: #0f766e;
+      --teal-dark: #115e59;
+      --teal-soft: #f0fdfa;
+      --red: #dc2626;
+      --red-soft: #fef2f2;
+      --amber: #b45309;
+      --amber-soft: #fffbeb;
+      --green: #15803d;
+      --green-soft: #dcfce7;
+      --blue: #1d4ed8;
+      --border: #e2e8f0;
+      --shadow: 0 8px 24px rgba(15, 23, 42, 0.06);
+      --radius: 16px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: system-ui, -apple-system, "Segoe UI", Tahoma, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      line-height: 1.65;
+    }
+
+    .topbar {
+      background: linear-gradient(135deg, #0b1324, #134e4a);
+      color: #fff;
+      padding: 13px 20px;
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      box-shadow: 0 6px 20px rgba(11, 19, 36, 0.18);
+    }
+
+    .topbar-inner {
+      max-width: 1300px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .brand { display: flex; align-items: center; gap: 10px; font-size: 1.3rem; font-weight: 800; }
+    .brand-tag { background: rgba(255,255,255,0.15); padding: 3px 10px; border-radius: 999px; font-size: 0.78rem; }
+
+    .sos-group { display: flex; flex-wrap: wrap; gap: 8px; }
+    .sos-link {
+      color: #fff; text-decoration: none; font-weight: 700; font-size: 0.85rem;
+      padding: 7px 12px; border-radius: 10px; background: var(--red);
+    }
+    .sos-link.police { background: var(--blue); }
+
+    .wrap { max-width: 1300px; margin: 22px auto; padding: 0 16px 56px; }
+
+    .grid-2 { display: grid; grid-template-columns: 1.05fr 0.95fr; gap: 18px; align-items: start; }
+    @media (max-width: 960px) { .grid-2 { grid-template-columns: 1fr; } }
+
+    .card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+      padding: 20px; box-shadow: var(--shadow); margin-bottom: 18px;
+    }
+
+    .card-title {
+      font-size: 1.08rem; font-weight: 800; margin-bottom: 14px; padding-bottom: 10px;
+      border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap;
+    }
+
+    .wallet-kpis {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 16px;
+    }
+    @media (max-width: 640px) { .wallet-kpis { grid-template-columns: 1fr; } }
+
+    .kpi {
+      border: 1px solid var(--border); border-radius: 14px; padding: 14px; background: var(--surface-soft);
+    }
+    .kpi span { font-size: 0.8rem; color: var(--muted); display: block; }
+    .kpi strong { font-size: 1.35rem; font-weight: 800; display: block; margin-top: 2px; }
+    .kpi.available strong { color: var(--green); }
+    .kpi.due strong { color: var(--amber); }
+
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    @media (max-width: 600px) { .form-grid { grid-template-columns: 1fr; } }
+
+    .field { display: flex; flex-direction: column; gap: 5px; }
+    .field.full { grid-column: 1 / -1; }
+
+    label { font-size: 0.86rem; font-weight: 700; }
+    input, select {
+      width: 100%; padding: 9px 11px; border: 1px solid #cbd5e1; border-radius: 10px;
+      font-family: inherit; font-size: 0.92rem; background: #fff;
+    }
+
+    .method-pills { display: flex; flex-wrap: wrap; gap: 8px; margin: 6px 0 12px; }
+    .m-pill {
+      border: 1.5px solid #cbd5e1; background: var(--surface-soft); border-radius: 999px;
+      padding: 6px 13px; font-family: inherit; font-weight: 700; font-size: 0.84rem; cursor: pointer;
+    }
+    .m-pill.active { border-color: var(--teal); background: var(--teal-soft); color: var(--teal-dark); }
+
+    .inline-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+
+    .btn {
+      border: none; border-radius: 10px; padding: 10px 15px; font-family: inherit;
+      font-weight: 700; font-size: 0.88rem; cursor: pointer;
+    }
+    .btn-primary { background: var(--teal); color: #fff; }
+    .btn-primary:hover { background: var(--teal-dark); }
+    .btn-warn { background: var(--amber); color: #fff; }
+    .btn-success { background: var(--green); color: #fff; }
+    .btn-soft { background: var(--surface-soft); color: var(--ink); border: 1px solid #cbd5e1; }
+
+    .feedback {
+      margin-top: 10px; font-size: 0.88rem; font-weight: 700; padding: 10px 12px;
+      border-radius: 10px; display: none;
+    }
+    .feedback.show { display: block; background: var(--teal-soft); color: var(--teal-dark); border: 1px solid #99f6e4; }
+
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+    th, td { border-bottom: 1px solid var(--border); padding: 10px 8px; text-align: right; white-space: nowrap; }
+    th { background: var(--surface-soft); color: var(--muted); font-weight: 700; }
+
+    .badge { padding: 3px 9px; border-radius: 999px; font-size: 0.76rem; font-weight: 800; display: inline-block; }
+    .b-cash { background: var(--amber-soft); color: var(--amber); }
+    .b-digital { background: var(--green-soft); color: var(--green); }
+    .b-settled { background: #e0f2fe; color: #0369a1; }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <span>💼 محفظة ديبانور DZ</span>
+        <span class="brand-tag">Espèces • BaridiMob • CCP • CIB</span>
+      </div>
+      <div class="sos-group">
+        <a class="sos-link" href="tel:1548">🚒 الحماية المدنية: 1548</a>
+        <a class="sos-link police" href="tel:1054">🚓 الدرك الوطني: 1054</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <div class="grid-2">
+      <!-- محاكاة إتمام خدمة وتسجيل الدفع (نقدي أو رقمي) -->
+      <section class="card">
+        <div class="card-title">
+          <span>تسجيل خدمة جديدة وحساب العمولة</span>
+          <span class="badge b-digital">عمولة 10% – 20%</span>
+        </div>
+
+        <form id="txForm" class="form-grid">
+          <div class="field">
+            <label for="providerRoleSelect">حساب المهني</label>
+            <select id="providerRoleSelect">
+              <option value="ديبانور (Remorquage)" selected>🚛 صاحب شاحنة ديبانور</option>
+              <option value="ميكانيكي / كهربائي">🔧 ميكانيكي متنقل / كهربائي</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label for="serviceAmountInput">قيمة الخدمة الإجمالية (دج)</label>
+            <input type="number" id="serviceAmountInput" min="1000" step="100" value="4500" />
+          </div>
+
+          <div class="field">
+            <label for="commissionPctInput">نسبة عمولة المنصة (%)</label>
+            <input type="number" id="commissionPctInput" min="10" max="20" value="15" />
+          </div>
+
+          <div class="field">
+            <label for="txNoteInput">تفاصيل الخدمة / الولاية</label>
+            <input type="text" id="txNoteInput" value="جر سيارة - الطريق الوطني 5 (قسنطينة)" />
+          </div>
+
+          <div class="field full">
+            <label>طريقة دفع الزبون</label>
+            <div class="method-pills" id="payMethodPills">
+              <button type="button" class="m-pill active" data-method="Espèces (نقداً)">💵 Espèces (نقداً)</button>
+              <button type="button" class="m-pill" data-method="BaridiMob">📱 BaridiMob</button>
+              <button type="button" class="m-pill" data-method="CCP">🏦 CCP</button>
+              <button type="button" class="m-pill" data-method="CIB">💳 CIB</button>
+            </div>
+          </div>
+
+          <div class="field full">
+            <button type="submit" class="btn btn-primary">إضافة العملية إلى المحفظة</button>
+          </div>
+        </form>
+
+        <div id="txFeedback" class="feedback"></div>
+      </section>
+
+      <!-- رصيد المحفظة الإلكترونية وتسوية العمولات -->
+      <section class="card">
+        <div class="card-title">
+          <span>المحفظة الإلكترونية وتسوية العمولات</span>
+          <span class="badge b-settled" id="activeAccountTag">ديبانور: كريم ب.</span>
+        </div>
+
+        <div class="wallet-kpis">
+          <div class="kpi available">
+            <span>الرصيد الصافي المتاح</span>
+            <strong id="availableBalanceOut">24,500 دج</strong>
+          </div>
+          <div class="kpi due">
+            <span>عمولات نقدية مستحقة (Espèces)</span>
+            <strong id="dueCommissionOut">1,800 دج</strong>
+          </div>
+          <div class="kpi">
+            <span>إجمالي العمولات المسوّاة</span>
+            <strong id="settledCommissionOut">3,200 دج</strong>
+          </div>
+        </div>
+
+        <div class="form-grid">
+          <div class="field">
+            <label for="settlementMethodSelect">قناة تسوية العمولة / السحب</label>
+            <select id="settlementMethodSelect">
+              <option value="BaridiMob" selected>📱 BaridiMob (RIP / رقم الهاتف)</option>
+              <option value="CCP">🏦 CCP (حساب بريدي جاري)</option>
+              <option value="CIB">💳 CIB (بطاقة بنكية جزائرية)</option>
+              <option value="رصيد المحفظة">💼 خصم مباشر من الرصيد المتاح</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label for="accountRefInput">رقم RIP / CCP أو مرجع التحويل</label>
+            <input type="text" id="accountRefInput" value="00799999001234567890" />
+          </div>
+
+          <div class="field">
+            <label for="withdrawAmountInput">مبلغ السحب المطلوب (دج)</label>
+            <input type="number" id="withdrawAmountInput" min="500" step="100" value="5000" />
+          </div>
+        </div>
+
+        <div class="inline-actions">
+          <button type="button" class="btn btn-warn" id="settleCashBtn">💳 تسوية عمولة النقد (Espèces)</button>
+          <button type="button" class="btn btn-success" id="withdrawBtn">💸 سحب الأرباح</button>
+        </div>
+
+        <div id="walletFeedback" class="feedback"></div>
+      </section>
+    </div>
+
+    <!-- سجل العمليات والتسويات -->
+    <section class="card">
+      <div class="card-title">
+        <span>سجل حركات المحفظة وتسوية العمولات</span>
+        <span style="font-size: 0.82rem; color: var(--muted);">الدفع النقدي يقيّد العمولة كذمة للتسوية؛ الدفع الرقمي يخصم العمولة فوراً</span>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>العملية</th>
+              <th>النوع / الوصف</th>
+              <th>طريقة الدفع</th>
+              <th>إجمالي الخدمة</th>
+              <th>العمولة</th>
+              <th>الأثر على الرصيد / الذمة</th>
+              <th>الحالة</th>
+            </tr>
+          </thead>
+          <tbody id="ledgerBody"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    let availableBalance = 24500;
+    let dueCashCommission = 1800;
+    let settledCommission = 3200;
+    let selectedPayMethod = "Espèces (نقداً)";
+
+    const transactions = [
+      {
+        id: "TX-904",
+        desc: "جر سيارة - قسنطينة",
+        method: "Espèces (نقداً)",
+        total: 6000,
+        commission: 900,
+        effectText: "+900 دج ذمة عمولة نقدية",
+        status: "بانتظار تسوية عمولة النقد",
+        isCash: true
+      },
+      {
+        id: "TX-903",
+        desc: "إصلاح Alternateur - سطيف",
+        method: "BaridiMob",
+        total: 5000,
+        commission: 750,
+        effectText: "+4,250 دج صافي للمحفظة",
+        status: "مخصومة تلقائياً",
+        isCash: false
+      },
+      {
+        id: "TX-902",
+        desc: "تغيير إطار + بطارية - بجاية",
+        method: "CIB",
+        total: 4000,
+        commission: 600,
+        effectText: "+3,400 دج صافي للمحفظة",
+        status: "مخصومة تلقائياً",
+        isCash: false
+      }
+    ];
+
+    const availableOut = document.getElementById("availableBalanceOut");
+    const dueOut = document.getElementById("dueCommissionOut");
+    const settledOut = document.getElementById("settledCommissionOut");
+    const ledgerBody = document.getElementById("ledgerBody");
+    const txFeedback = document.getElementById("txFeedback");
+    const walletFeedback = document.getElementById("walletFeedback");
+
+    function formatDzd(n) {
+      return `${Math.round(n).toLocaleString("ar-DZ")} دج`;
+    }
+
+    function showMsg(el, text) {
+      el.textContent = text;
+      el.classList.add("show");
+    }
+
+    function renderWallet() {
+      availableOut.textContent = formatDzd(availableBalance);
+      dueOut.textContent = formatDzd(dueCashCommission);
+      settledOut.textContent = formatDzd(settledCommission);
+
+      ledgerBody.innerHTML = "";
+      transactions.forEach((t) => {
+        const tr = document.createElement("tr");
+        const payBadgeClass = t.isCash ? "b-cash" : "b-digital";
+        tr.innerHTML = `
+          <td><strong>${t.id}</strong></td>
+          <td>${t.desc}</td>
+          <td><span class="badge ${payBadgeClass}">${t.method}</span></td>
+          <td>${formatDzd(t.total)}</td>
+          <td>${formatDzd(t.commission)}</td>
+          <td>${t.effectText}</td>
+          <td><span class="badge b-settled">${t.status}</span></td>
+        `;
+        ledgerBody.appendChild(tr);
+      });
+    }
+
+    document.querySelectorAll("#payMethodPills .m-pill").forEach((pill) => {
+      pill.addEventListener("click", () => {
+        document.querySelectorAll("#payMethodPills .m-pill").forEach((p) => p.classList.remove("active"));
+        pill.classList.add("active");
+        selectedPayMethod = pill.dataset.method;
+      });
+    });
+
+    document.getElementById("txForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const total = Math.max(500, Number(document.getElementById("serviceAmountInput").value) || 3000);
+      const pct = Math.min(20, Math.max(10, Number(document.getElementById("commissionPctInput").value) || 15));
+      const desc = document.getElementById("txNoteInput").value.trim() || "خدمة مساعدة على الطريق";
+      const commission = Math.round((total * pct) / 100);
+      const isCash = selectedPayMethod === "Espèces (نقداً)";
+
+      let effectText = "";
+      let statusText = "";
+
+      if (isCash) {
+        // الزبون دفع نقداً للمهني: تُسجَّل العمولة كذمة على المهني
+        dueCashCommission += commission;
+        effectText = `+${commission.toLocaleString("ar-DZ")} دج ذمة عمولة نقدية`;
+        statusText = "بانتظار تسوية عمولة النقد";
+        showMsg(
+          txFeedback,
+          `تم تسجيل دفع نقدي (Espèces) بقيمة ${formatDzd(total)}. العمولة (${pct}% = ${formatDzd(commission)}) أُضيفت إلى الذمم المستحقة للتسوية.`
+        );
+      } else {
+        // الدفع إلكتروني (BaridiMob / CCP / CIB): تُخصم العمولة ويُضاف الصافي للمحفظة
+        const net = total - commission;
+        availableBalance += net;
+        settledCommission += commission;
+        effectText = `+${net.toLocaleString("ar-DZ")} دج صافي للمحفظة`;
+        statusText = "مسوّاة تلقائياً";
+        showMsg(
+          txFeedback,
+          `تم استلام الدفع عبر ${selectedPayMethod} (${formatDzd(total)}). خُصمت العمولة (${formatDzd(commission)}) وأُضيف الصافي ${formatDzd(net)} إلى رصيدك المتاح.`
+        );
+      }
+
+      transactions.unshift({
+        id: `TX-${Math.floor(100 + Math.random() * 899)}`,
+        desc,
+        method: selectedPayMethod,
+        total,
+        commission,
+        effectText,
+        status: statusText,
+        isCash
+      });
+
+      renderWallet();
+    });
+
+    document.getElementById("settleCashBtn").addEventListener("click", () => {
+      if (dueCashCommission <= 0) {
+        showMsg(walletFeedback, "لا توجد عمولات نقدية مستحقة للتسوية حالياً.");
+        return;
+      }
+      const channel = document.getElementById("settlementMethodSelect").value;
+      const ref = document.getElementById("accountRefInput").value.trim() || "REF-DZ";
+      const amountToSettle = dueCashCommission;
+
+      if (channel === "رصيد المحفظة") {
+        if (availableBalance < amountToSettle) {
+          showMsg(walletFeedback, "الرصيد المتاح لا يكفي لتسوية كامل ذمة النقد؛ اختر BaridiMob أو CCP أو CIB.");
+          return;
+        }
+        availableBalance -= amountToSettle;
+      }
+
+      settledCommission += amountToSettle;
+      dueCashCommission = 0;
+
+      transactions.unshift({
+        id: `SET-${Math.floor(100 + Math.random() * 899)}`,
+        desc: `تسوية عمولة نقدية (${channel} • ${ref})`,
+        method: channel,
+        total: amountToSettle,
+        commission: amountToSettle,
+        effectText: channel === "رصيد المحفظة" ? `-${amountToSettle.toLocaleString("ar-DZ")} دج من الرصيد` : "تصفية ذمة النقد",
+        status: "مسوّاة بالكامل",
+        isCash: false
+      });
+
+      renderWallet();
+      showMsg(
+        walletFeedback,
+        `تمت تسوية عمولة النقد بقيمة ${formatDzd(amountToSettle)} عبر ${channel} (المرجع: ${ref}).`
+      );
+    });
+
+    document.getElementById("withdrawBtn").addEventListener("click", () => {
+      const reqAmount = Math.max(500, Number(document.getElementById("withdrawAmountInput").value) || 0);
+      const channel = document.getElementById("settlementMethodSelect").value;
+      const ref = document.getElementById("accountRefInput").value.trim() || "RIP/CCP";
+
+      if (reqAmount > availableBalance) {
+        showMsg(walletFeedback, `المبلغ المطلوب (${formatDzd(reqAmount)}) يتجاوز الرصيد المتاح (${formatDzd(availableBalance)}).`);
+        return;
+      }
+
+      availableBalance -= reqAmount;
+      transactions.unshift({
+        id: `WDR-${Math.floor(100 + Math.random() * 899)}`,
+        desc: `سحب أرباح إلى ${channel} (${ref})`,
+        method: channel,
+        total: reqAmount,
+        commission: 0,
+        effectText: `-${reqAmount.toLocaleString("ar-DZ")} دج مسحوبة`,
+        status: "تم التحويل",
+        isCash: false
+      });
+
+      renderWallet();
+      showMsg(
+        walletFeedback,
+        `تم تسجيل طلب سحب بقيمة ${formatDzd(reqAmount)} إلى ${channel} (${ref}).`
+      );
+    });
+
+    renderWallet();
+  </script>
+</body>
+</html>
